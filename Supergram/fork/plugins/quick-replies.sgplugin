@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "supergram.commands",
+  "name": "Быстрые ответы",
+  "version": "1.0",
+  "description": ".hi → Привет!; .brb → Скоро вернусь.",
+  "rules": [
+    {
+      "type": "command",
+      "from": ".hi",
+      "to": "Привет!"
+    },
+    {
+      "type": "command",
+      "from": ".brb",
+      "to": "Скоро вернусь."
+    }
+  ]
+}

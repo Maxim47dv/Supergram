@@ -1,0 +1,4 @@
+Source: https://git2.zapret.moe/zastogram/ZaStoGram
+Commit: 606f5febeb81ba1372a0fc2aac0cfd0157e5bb97
+License: GPL-2.0
+Selected Python plugin engine and compatibility bridge; no unrelated client features.

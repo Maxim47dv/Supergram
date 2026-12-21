@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "supergram.signature",
+  "name": "Подпись Supergram",
+  "version": "1.0",
+  "description": "Добавляет вашу подпись к обычному исходящему тексту.",
+  "rules": [
+    {
+      "type": "suffix",
+      "text": "\n— отправлено из Supergram"
+    }
+  ]
+}
