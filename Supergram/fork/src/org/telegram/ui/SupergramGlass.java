@@ -22,18 +22,21 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 /** Shared rendering for the inbox, conversation surfaces and appearance preview. */
 public final class SupergramGlass {
-    static final String[] NAMES = {"Прилив", "Ирис", "Закат", "Хвоя"};
+    static final String[] NAMES = {"Прилив", "Ирис", "Закат", "Хвоя", "Лёд"};
+    private static final int DEFAULT_PALETTE = 4;
     private static final int[][] PALETTES = {
         {0xFF00728A, 0xFF54DEEB, 0xFF28C7CF, 0xFF5A79E7},
         {0xFF6741B7, 0xFFCAB2FF, 0xFFAB86FC, 0xFFEA82BE},
         {0xFFAB4028, 0xFFFFB498, 0xFFFF9357, 0xFFEB5D85},
-        {0xFF136C51, 0xFF67ECC2, 0xFF29CA98, 0xFF54ABC3}
+        {0xFF136C51, 0xFF67ECC2, 0xFF29CA98, 0xFF54ABC3},
+        {0xFF005ECC, 0xFF85C4FF, 0xFF2796FF, 0xFF7065F5}
     };
     static final int DEFAULT_LEVEL = 58;
     private static int palette;
     private static int level = DEFAULT_LEVEL;
     private static boolean enabled = true;
     private static boolean hidden;
+    private static boolean ios = true, islandButton = true, showCount = true, showTitles = true;
     private static int generation;
     private static boolean initialized;
 
@@ -46,10 +49,14 @@ public final class SupergramGlass {
     private static void load() {
         if (initialized || ApplicationLoader.applicationContext == null) return;
         SharedPreferences store = prefs();
-        palette = Math.max(0, Math.min(PALETTES.length - 1, store.getInt("glass_palette", 0)));
+        palette = Math.max(0, Math.min(PALETTES.length - 1, store.getInt("glass_palette", DEFAULT_PALETTE)));
         level = Math.max(0, Math.min(100, store.getInt("glass_level", DEFAULT_LEVEL)));
         enabled = store.getBoolean("glass_enabled", true);
         hidden = store.getBoolean("mask_dialog_preview", false);
+        ios = store.getBoolean("ios_bubbles", true);
+        islandButton = store.getBoolean("island_button", true);
+        showCount = store.getBoolean("island_count", true);
+        showTitles = store.getBoolean("island_titles", true);
         initialized = true;
         generation++;
     }
@@ -59,6 +66,35 @@ public final class SupergramGlass {
     public static int generation() { load(); return generation; }
     static int palette() { load(); return palette; }
     static int level() { load(); return level; }
+    public static boolean ios() { load(); return ios; }
+    static boolean islandButton() { load(); return islandButton; }
+    static boolean showCount() { load(); return showCount; }
+    static boolean showTitles() { load(); return showTitles; }
+
+    static void setIos(boolean value) {
+        load();
+        ios = value;
+        prefs().edit().putBoolean("ios_bubbles", value).apply();
+        generation++;
+    }
+
+    static void setIslandButton(boolean value) {
+        load();
+        islandButton = value;
+        prefs().edit().putBoolean("island_button", value).apply();
+    }
+
+    static void setShowCount(boolean value) {
+        load();
+        showCount = value;
+        prefs().edit().putBoolean("island_count", value).apply();
+    }
+
+    static void setShowTitles(boolean value) {
+        load();
+        showTitles = value;
+        prefs().edit().putBoolean("island_titles", value).apply();
+    }
 
     static void setPalette(int value) {
         load();
@@ -91,9 +127,10 @@ public final class SupergramGlass {
     static void resetAppearance() {
         load();
         enabled = true;
-        palette = 0;
+        ios = true;
+        palette = DEFAULT_PALETTE;
         level = DEFAULT_LEVEL;
-        prefs().edit().remove("glass_enabled").remove("glass_level").remove("glass_palette").apply();
+        prefs().edit().remove("glass_enabled").remove("glass_level").remove("glass_palette").remove("ios_bubbles").apply();
         generation++;
     }
 
@@ -108,7 +145,7 @@ public final class SupergramGlass {
         return (color & 0x00FFFFFF) | (alpha << 24);
     }
 
-    private static int blend(int base, int tint, int percent) {
+    static int blend(int base, int tint, int percent) {
         int keep = 100 - percent;
         return Color.argb(Color.alpha(base),
                 (Color.red(base) * keep + Color.red(tint) * percent) / 100,
@@ -125,7 +162,27 @@ public final class SupergramGlass {
     }
 
     public static float bubbleOpacity() {
-        return enabled() ? 1f - level * 0.0022f : 1f;
+        return enabled() ? 1f - level * (ios ? 0.00155f : 0.0022f) : 1f;
+    }
+
+    /** Keep the theme's light/dark contrast, custom gradient stops and selection state. */
+    public static int bubbleColor(int key, int original) {
+        if (!ios() || Color.alpha(original) == 0) return original;
+        boolean incoming = key == Theme.key_chat_inBubble || key == Theme.key_chat_inBubbleSelected;
+        boolean outgoing = key == Theme.key_chat_outBubble || key == Theme.key_chat_outBubbleSelected;
+        boolean gradient = key == Theme.key_chat_outBubbleGradient1 || key == Theme.key_chat_outBubbleGradient2
+                || key == Theme.key_chat_outBubbleGradient3;
+        if (!incoming && !outgoing && !gradient) return original;
+        boolean selected = key == Theme.key_chat_inBubbleSelected || key == Theme.key_chat_outBubbleSelected;
+        boolean light = Color.red(original) * 3 + Color.green(original) * 6 + Color.blue(original) > 1480;
+        if (incoming) return blend(original, light ? 0xFFF9FAFF : 0xFF272731, selected ? 28 : 64);
+        int tint = gradient ? secondary(palette) : swatch(palette);
+        int target = blend(light ? 0xFFFFFFFF : 0xFF0C1426, tint, light ? 24 : 52);
+        return blend(original, target, selected ? 32 : gradient ? 42 : 80);
+    }
+
+    public static int radius(int original) {
+        return ios() ? 18 : original;
     }
 
     static GradientDrawable surface(int radius, int intensity) {
@@ -151,8 +208,8 @@ public final class SupergramGlass {
         boolean night = Theme.isCurrentThemeDark();
         int base = Theme.getColor(Theme.key_windowBackgroundWhite);
         int fill = blend(base, swatch(palette), pinned ? 10 : unread ? 4 : 0);
-        int inset = dp(6);
-        float radius = dp(19);
+        int inset = dp(ios ? 8 : 6);
+        float radius = dp(ios ? 22 : 19);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(alpha(fill, 255 - level * 108 / 100));
         canvas.drawRoundRect(inset, dp(2), width - inset, height - dp(2), radius, radius, paint);

@@ -7,16 +7,19 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
-import android.widget.Switch;
+import android.widget.ImageView;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.inputmethod.EditorInfo;
+import java.util.Locale;
+import org.telegram.messenger.AndroidUtilities;
 import android.widget.TextView;
 
 import org.json.JSONArray;
@@ -50,55 +53,116 @@ public final class SupergramSettingsActivity extends BaseFragment {
     private static final String[] TABS = {"Вид", "Чаты", "Медиа", "Плагины"};
     private LinearLayout tabs, list, group;
     private ScrollView scroll;
-    private int tab;
+    private HorizontalScrollView bar;
+    private EditText search;
+    private ImageView clear;
+    private int tab, renderingTab;
     private String exporting;
+    private String query = "", sectionTitle = "";
+    private int matches;
+    private TextView heading;
 
     @Override public View createView(Context context) {
-        actionBar.setTitle("Supergram 0.13");
-        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        actionBar.setTitle("Supergram");
+        actionBar.setBackButtonDrawable(new SupergramViews.Chevron());
+        actionBar.setCastShadows(false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) {
-                if (id == -1) finishFragment();
+                if (id == -1) {
+                    if (!query.isEmpty()) clearSearch();
+                    else finishFragment();
+                }
             }
         });
+        scroll = new ScrollView(context);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setBackground(new SupergramGlass.Backdrop());
+        scroll.setClipToPadding(false);
+        scroll.setPadding(dp(16), 0, dp(16), dp(40));
         LinearLayout root = column();
-        root.setBackground(new SupergramGlass.Backdrop());
-        HorizontalScrollView bar = new HorizontalScrollView(context);
+        root.setFocusableInTouchMode(true);
+        scroll.addView(root, new ScrollView.LayoutParams(-1, -2));
+        LinearLayout header = new LinearLayout(context);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = label("Настройки", 31, foreground(), true);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setLetterSpacing(-0.025f);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView version = label("0.14", 13, SupergramViews.muted(), true);
+        version.setPadding(dp(10), dp(5), dp(10), dp(5));
+        version.setBackground(tile(14, alpha(foreground(), 16)));
+        header.addView(version);
+        header.setPadding(dp(2), dp(9), dp(2), dp(11));
+        root.addView(header);
+        LinearLayout field = new LinearLayout(context);
+        field.setBackground(tile(15, alpha(foreground(), 19)));
+        field.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView glass = SupergramViews.icon(context, R.drawable.msg_search, SupergramViews.muted());
+        glass.setPadding(dp(11), dp(8), dp(6), dp(8));
+        field.addView(glass, new LinearLayout.LayoutParams(dp(39), dp(40)));
+        search = new EditText(context);
+        search.setSingleLine(true);
+        search.setHint("Поиск по настройкам");
+        search.setContentDescription("Поиск по настройкам Supergram");
+        search.setTextColor(foreground());
+        search.setTextSize(16);
+        search.setHintTextColor(SupergramViews.muted());
+        search.setBackground(null);
+        search.setPadding(0, 0, 0, 0);
+        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        search.setOnEditorActionListener((v, action, event) -> {
+            AndroidUtilities.hideKeyboard(v);
+            return true;
+        });
+        search.setText(query);
+        field.addView(search, new LinearLayout.LayoutParams(0, dp(45), 1));
+        clear = SupergramViews.icon(context, R.drawable.msg_close, SupergramViews.muted());
+        clear.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        clear.setContentDescription("Очистить поиск");
+        clear.setPadding(dp(12), dp(12), dp(12), dp(12));
+        clear.setOnClickListener(v -> clearSearch());
+        field.addView(clear, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        root.addView(field);
+        bar = new HorizontalScrollView(context);
         bar.setHorizontalScrollBarEnabled(false);
         bar.setFillViewport(true);
-        bar.setPadding(dp(14), dp(12), dp(14), dp(8));
+        bar.setPadding(0, dp(14), 0, dp(14));
         tabs = new LinearLayout(context);
-        tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
-        bar.addView(tabs, new ViewGroup.LayoutParams(-1, -2));
-        root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
-        scroll = new ScrollView(context);
-        scroll.setClipToPadding(false);
-        scroll.setPadding(dp(14), dp(4), dp(14), dp(38));
+        bar.addView(tabs, new HorizontalScrollView.LayoutParams(-1, -2));
+        root.addView(bar);
         list = column();
-        scroll.addView(list, new ScrollView.LayoutParams(-1, -2));
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        fragmentView = root;
+        root.addView(list);
+        fragmentView = scroll;
+        root.requestFocus();
         SupergramPlugins.seed();
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                query = normalize(s.toString().trim());
+                scroll.scrollTo(0, 0);
+                render();
+            }
+        });
         render();
-        return root;
+        return fragmentView;
     }
 
-    private LinearLayout column() {
-        LinearLayout layout = new LinearLayout(getContext());
-        layout.setOrientation(LinearLayout.VERTICAL);
-        return layout;
+    private void clearSearch() {
+        search.setText("");
+        search.clearFocus();
+        AndroidUtilities.hideKeyboard(search);
     }
 
-    private int foreground() { return Theme.getColor(Theme.key_windowBackgroundWhiteBlackText); }
+    private static String normalize(String text) {
+        return text.toLowerCase(Locale.ROOT).replace('ё', 'е');
+    }
+
+    private LinearLayout column() { return SupergramViews.column(getContext()); }
+    private int foreground() { return SupergramViews.ink(); }
 
     private TextView label(String value, int size, int color, boolean bold) {
-        TextView view = new TextView(getContext());
-        view.setText(value);
-        view.setTextSize(size);
-        view.setTextColor(color);
-        view.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        if (bold) view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        return view;
+        return SupergramViews.label(getContext(), value, size, color, bold);
     }
 
     private void render() {
@@ -108,71 +172,119 @@ public final class SupergramSettingsActivity extends BaseFragment {
         actionBar.setItemsColor(accent(), false);
         fragmentView.invalidate();
         int oldY = scroll.getScrollY();
-        tabs.removeAllViews();
-        tabs.setBackground(SupergramGlass.surface(26, 50));
-        for (int i = 0; i < TABS.length; i++) {
-            int index = i;
-            TextView button = label(TABS[i], 14, tab == i ? accent() : foreground(), tab == i);
-            button.setGravity(Gravity.CENTER);
-            button.setPadding(dp(12), dp(8), dp(12), dp(8));
-            button.setMinHeight(dp(44));
-            button.setSelected(tab == i);
-            button.setBackground(tile(23, tab == i ? alpha(accent(), 35) : Color.TRANSPARENT));
-            button.setOnClickListener(v -> {
-                if (tab == index) return;
-                tab = index;
-                scroll.scrollTo(0, 0);
-                render();
-            });
-            tabs.addView(button, new LinearLayout.LayoutParams(-2, -2, 1));
-        }
+        clear.setVisibility(search.length() == 0 ? View.GONE : View.VISIBLE);
+        bar.setVisibility(query.isEmpty() ? View.VISIBLE : View.GONE);
+        SupergramViews.segment(tabs, TABS, tab, index -> {
+            tab = index;
+            scroll.scrollTo(0, 0);
+            AndroidUtilities.hideKeyboard(search);
+            render();
+        });
         list.removeAllViews();
-        switch (tab) {
-            case 0: appearance(); break;
-            case 1: chats(); break;
-            case 2: media(); break;
-            case 3: plugins(); break;
+        matches = 0;
+        for (int i = 0; i < TABS.length; i++) {
+            if (query.isEmpty() && i != tab) continue;
+            renderingTab = i;
+            switch (i) {
+                case 0: appearance(); break;
+                case 1: chats(); break;
+                case 2: media(); break;
+                case 3: plugins(); break;
+            }
+        }
+        if (!query.isEmpty() && matches == 0) {
+            TextView empty = label("Ничего не найдено", 18, foreground(), true);
+            empty.setPadding(0, dp(32), 0, dp(5));
+            empty.setGravity(Gravity.CENTER);
+            list.addView(empty);
+            TextView help = label("Попробуйте «Остров», «перевод» или «видео»", 14, SupergramViews.muted(), false);
+            help.setGravity(Gravity.CENTER);
+            list.addView(help);
         }
         scroll.post(() -> {
-            if (scroll != null) scroll.scrollTo(0, oldY);
+            if (scroll != null && !search.hasFocus()) scroll.scrollTo(0, oldY);
         });
     }
 
+    private boolean matches(String title, String detail) {
+        if (query.isEmpty()) return true;
+        String combined = normalize(TABS[renderingTab] + " " + sectionTitle + " " + title + " " + (detail == null ? "" : detail));
+        for (String word : query.split("\\s+")) {
+            if (!combined.contains(word)) return false;
+        }
+        return true;
+    }
+
     private void section(String title) {
-        TextView heading = label(title, 14, accent(), true);
-        heading.setPadding(dp(12), dp(17), dp(12), dp(7));
+        sectionTitle = title;
+        heading = label(query.isEmpty() ? title : TABS[renderingTab] + " · " + title, 13, SupergramViews.muted(), true);
+        heading.setPadding(dp(15), dp(19), dp(12), dp(7));
+        heading.setVisibility(View.GONE);
         list.addView(heading);
         group = column();
-        group.setPadding(0, dp(4), 0, dp(4));
-        group.setBackground(SupergramGlass.surface(23, SupergramGlass.level() * 65 / 100));
+        group.setPadding(0, dp(2), 0, dp(2));
+        group.setBackground(SupergramGlass.surface(21, SupergramGlass.level() * 55 / 100));
+        group.setVisibility(View.GONE);
         list.addView(group, new LinearLayout.LayoutParams(-1, -2));
     }
 
+    private void revealGroup() {
+        matches++;
+        heading.setVisibility(View.VISIBLE);
+        group.setVisibility(View.VISIBLE);
+    }
+
     private void note(String text) {
-        TextView description = label(text, 13, alpha(foreground(), 195), false);
-        description.setPadding(dp(14), dp(9), dp(14), dp(6));
+        if (!query.isEmpty()) return;
+        TextView description = label(text, 13, SupergramViews.muted(), false);
+        description.setPadding(dp(14), dp(9), dp(14), dp(4));
         list.addView(description);
     }
 
+    private int sectionIcon() {
+        switch (sectionTitle) {
+            case "Оформление": return R.drawable.msg_colors;
+            case "Персонализация": return R.drawable.msg_theme;
+            case "Остров чата": return R.drawable.outline_saved_24;
+            case "Приватность": return R.drawable.outline_header_lock_24;
+            case "Сообщения": return R.drawable.msg_msgbubble;
+            case "Перевод на устройстве": return R.drawable.msg_translate;
+            case "Воспроизведение": return R.drawable.msg_video;
+            case "Голосовые сообщения": return R.drawable.msg_voice_speaker;
+            case "Интерфейс": return R.drawable.msg_photo_blur;
+            case "Python": return R.drawable.msg_folders;
+            default: return R.drawable.msg_text_check;
+        }
+    }
+
     private LinearLayout item(String title, String detail) {
+        LinearLayout row = new LinearLayout(getContext());
+        if (!matches(title, detail)) return row;
+        revealGroup();
         if (group.getChildCount() != 0) {
             View line = new View(getContext());
-            line.setBackgroundColor(alpha(foreground(), 22));
+            line.setBackgroundColor(alpha(foreground(), 27));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 1);
-            lp.setMargins(dp(16), 0, dp(16), 0);
+            lp.setMarginStart(dp(57));
             group.addView(line, lp);
         }
-        LinearLayout row = new LinearLayout(getContext());
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(58));
-        row.setPadding(dp(16), dp(11), dp(16), dp(11));
+        row.setMinimumHeight(dp(55));
+        row.setPadding(dp(13), dp(7), dp(14), dp(7));
         row.setFocusable(true);
-        row.setBackground(new RippleDrawable(ColorStateList.valueOf(alpha(accent(), 36)), null, tile(19, Color.WHITE)));
+        row.setBackground(SupergramViews.ripple(18));
+        int[] colors = {0xFF167CF2, 0xFF7351DC, 0xFF129C75, 0xFFE55732, 0xFF007CBD, 0xFFCB4073};
+        int index = Math.floorMod(sectionTitle.hashCode() + group.getChildCount(), colors.length);
+        ImageView icon = SupergramViews.tileIcon(getContext(), sectionIcon(), colors[index]);
+        LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(dp(31), dp(31));
+        box.setMarginEnd(dp(13));
+        row.addView(icon, box);
         LinearLayout labels = column();
+        labels.setPadding(0, dp(3), dp(7), dp(3));
         labels.addView(label(title, 16, foreground(), false));
         if (detail != null && !detail.isEmpty()) {
-            TextView description = label(detail, 13, alpha(foreground(), 177), false);
-            description.setPadding(0, dp(3), dp(8), 0);
+            TextView description = label(detail, 13, SupergramViews.muted(), false);
+            description.setPadding(0, dp(2), 0, 0);
             labels.addView(description);
         }
         row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
@@ -182,7 +294,8 @@ public final class SupergramSettingsActivity extends BaseFragment {
 
     private void row(String title, String detail, Runnable click) {
         LinearLayout row = item(title, detail);
-        TextView arrow = label("›", 25, accent(), false);
+        if (row.getParent() == null) return;
+        TextView arrow = label("›", 25, alpha(foreground(), 100), false);
         arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(arrow);
         row.setOnClickListener(v -> click.run());
@@ -190,18 +303,15 @@ public final class SupergramSettingsActivity extends BaseFragment {
 
     private void toggle(String title, String detail, BooleanSupplier get, Consumer<Boolean> change) {
         LinearLayout row = item(title, detail);
-        Switch sw = new Switch(getContext());
-        int[][] states = {{android.R.attr.state_checked}, {}};
-        sw.setThumbTintList(new ColorStateList(states, new int[] {accent(), Theme.isCurrentThemeDark() ? 0xFFB5BFCE : Color.WHITE}));
-        sw.setTrackTintList(new ColorStateList(states, new int[] {alpha(accent(), 95), alpha(foreground(), 54)}));
+        if (row.getParent() == null) return;
+        SupergramViews.Toggle sw = new SupergramViews.Toggle(getContext());
         sw.setContentDescription(title);
-        sw.setMinimumHeight(dp(48));
         sw.setChecked(get.getAsBoolean());
         sw.setOnClickListener(v -> {
             change.accept(sw.isChecked());
-            sw.setChecked(get.getAsBoolean());
+            if (sw.isChecked() != get.getAsBoolean()) sw.setChecked(get.getAsBoolean());
         });
-        row.addView(sw);
+        row.addView(sw, new LinearLayout.LayoutParams(dp(52), dp(48)));
         row.setOnClickListener(v -> sw.performClick());
     }
 
@@ -210,13 +320,18 @@ public final class SupergramSettingsActivity extends BaseFragment {
     }
 
     private void appearance() {
-        addPreview();
-        section("Стеклянный интерфейс");
-        toggle("Прозрачные панели", "Список чатов, сообщения и панели управления", SupergramGlass::enabled, value -> {
+        if (query.isEmpty()) addPreview();
+        section("Оформление");
+        toggle("Стиль iOS", "Округлые сообщения и оттенки палитры", SupergramGlass::ios, value -> {
+            SupergramGlass.setIos(value);
+            if (query.isEmpty()) updatePreview(SupergramGlass.level());
+        });
+        toggle("Прозрачные панели", "Стекло в чатах и списке диалогов", SupergramGlass::enabled, value -> {
             SupergramGlass.setEnabled(value);
             render();
         });
-        if (SupergramGlass.enabled()) {
+        if (SupergramGlass.enabled() && matches("Прозрачность палитра цвет", "Прилив Ирис Закат Хвоя Лёд")) {
+            revealGroup();
             LinearLayout line = new LinearLayout(getContext());
             line.setGravity(Gravity.CENTER_VERTICAL);
             line.setPadding(dp(16), dp(8), dp(16), 0);
@@ -254,7 +369,7 @@ public final class SupergramSettingsActivity extends BaseFragment {
                 option.setGravity(Gravity.CENTER);
                 option.setContentDescription(SupergramGlass.NAMES[i]);
                 option.setSelected(selected);
-                option.setPadding(0, dp(6), 0, dp(6));
+                option.setPadding(dp(4), dp(6), dp(4), dp(6));
                 TextView dot = label(selected ? "✓" : "", 20, Color.WHITE, true);
                 dot.setGravity(Gravity.CENTER);
                 dot.setShadowLayer(dp(2), 0, 1, 0xA0000000);
@@ -271,13 +386,17 @@ public final class SupergramSettingsActivity extends BaseFragment {
                     SupergramGlass.setPalette(index);
                     render();
                 });
-                swatches.addView(option, new LinearLayout.LayoutParams(0, -2, 1));
+                swatches.addView(option, new LinearLayout.LayoutParams(-2, -2, 1));
             }
-            group.addView(swatches);
+            HorizontalScrollView colors = new HorizontalScrollView(getContext());
+            colors.setHorizontalScrollBarEnabled(false);
+            colors.setFillViewport(true);
+            colors.addView(swatches, new HorizontalScrollView.LayoutParams(-1, -2));
+            group.addView(colors);
         }
         section("Персонализация");
         row("Темы и обои", "Фон переписки, шрифт и форма сообщений", () -> presentFragment(new ThemeActivity(0)));
-        row("Сбросить оформление Supergram", "Прилив, прозрачность 58%", () -> {
+        row("Сбросить оформление", "Стиль iOS, палитра «Лёд», прозрачность 58%", () -> {
             SupergramGlass.resetAppearance();
             render();
         });
@@ -306,14 +425,34 @@ public final class SupergramSettingsActivity extends BaseFragment {
     }
 
     private void updatePreview(int value) {
-        int opacity = SupergramGlass.enabled() ? 255 - Math.round(value * 0.561f) : 255;
+        if (incoming == null || outgoing == null) return;
+        int opacity = SupergramGlass.enabled() ? 255 - Math.round(value * (SupergramGlass.ios() ? 0.39525f : 0.561f)) : 255;
         incoming.setTextColor(Theme.getColor(Theme.key_chat_messageTextIn));
         outgoing.setTextColor(Theme.getColor(Theme.key_chat_messageTextOut));
-        incoming.setBackground(tile(17, alpha(Theme.getColor(Theme.key_chat_inBubble), opacity)));
-        outgoing.setBackground(tile(17, alpha(Theme.getColor(Theme.key_chat_outBubble), opacity)));
+        incoming.setBackground(previewBubble(Theme.key_chat_inBubble, opacity, false));
+        outgoing.setBackground(previewBubble(Theme.key_chat_outBubble, opacity, true));
+    }
+
+    private GradientDrawable previewBubble(int key, int opacity, boolean out) {
+        int base = SupergramGlass.bubbleColor(key, Theme.getColor(key));
+        int radius = SupergramGlass.radius(SharedConfig.bubbleRadius);
+        GradientDrawable shape = tile(radius, alpha(base, opacity));
+        float r = dp(radius), small = dp(Math.min(6, radius));
+        shape.setCornerRadii(new float[] {r,r, r,r, out ? small : r,out ? small : r, out ? r : small,out ? r : small});
+        return shape;
     }
 
     private void chats() {
+        section("Остров чата");
+        toggle("Остров в шапке", "Метки и дела вместо кнопки перевода",
+                SupergramGlass::islandButton, SupergramGlass::setIslandButton);
+        toggle("Счётчик и отметки", "Прогресс дел вверху и полоска у сообщения",
+                SupergramGlass::showCount, SupergramGlass::setShowCount);
+        toggle("Текст без подписи", "Показывать доступный текст в списке меток",
+                SupergramGlass::showTitles, SupergramGlass::setShowTitles);
+        note("В меню сообщения нажмите «На Остров». У каждого чата и темы свой список. Метки и подписи хранятся на телефоне до выхода из аккаунта. Оригиналы сообщений не копируются.");
+        row("Как работает Остров", "Сохранённые сообщения, метки и дела", () -> info(
+                "Добавьте метку через меню сообщения. Дайте ей подпись или выберите «Дело». Нажмите на метку для перехода к оригиналу, на кружок слева для завершения дела, на карандаш для изменения. Остров доступен и в меню чата. Если оригинал удалён, открыть его уже нельзя."));
         section("Приватность");
         toggle("Скрывать превью", "Текст, подписи и миниатюры в списке чатов",
                 SupergramGlass::masked, SupergramGlass::setMasked);
@@ -329,7 +468,7 @@ public final class SupergramSettingsActivity extends BaseFragment {
         languageRow(true);
         toggle("Загружать модели только по Wi-Fi", "После первой загрузки можно переводить офлайн",
                 () -> SupergramExtras.option("wifi_only", true), value -> SupergramPlugins.option("wifi_only", value));
-        note("Нажмите значок перевода в чате для входящих сообщений. Удерживайте его для вставки фразы. Перевод черновика доступен в меню чата.");
+        note("Перевод входящих и черновика доступен на Острове и в меню чата. Удерживайте кнопку в шапке для вставки фразы.");
     }
 
     private void languageRow(boolean draft) {

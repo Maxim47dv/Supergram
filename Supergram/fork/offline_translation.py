@@ -9,12 +9,11 @@ needle = '        ActionBarMenu menu = actionBar.createMenu();'
 assert text.count(needle) == 1
 text = text.replace(needle, needle + '''
         if (chatMode == 0) {
-            org.telegram.ui.ActionBar.ActionBarMenuItem translateButton = menu.addItem(190912, R.drawable.msg_translate);
-            translateButton.setContentDescription("Переводчик Supergram. Удерживайте для быстрых ответов");
-            translateButton.setOnLongClickListener(view -> {
-                SupergramPhrases.show(ChatActivity.this, chatActivityEnterView);
-                return true;
-            });
+            supergramIsland = new SupergramIsland(ChatActivity.this, menu,
+                    () -> SupergramTranslationWindow.show(ChatActivity.this, currentAccount, dialog_id, messages),
+                    () -> SupergramPhrases.show(ChatActivity.this, chatActivityEnterView),
+                    () -> SupergramTranslationWindow.showDraft(ChatActivity.this, chatActivityEnterView),
+                    () -> { if (chatListView != null) chatListView.invalidateViews(); });
         }
 ''')
 start = text.index('actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {')
@@ -29,7 +28,15 @@ text = text[:position] + '''
                     SupergramTranslationWindow.showDraft(ChatActivity.this, chatActivityEnterView);
                     return;
                 }
-                if (id == 190912) {
+                if (id == 190912 && supergramIsland != null) {
+                    supergramIsland.tap();
+                    return;
+                }
+                if (id == 190916 && supergramIsland != null) {
+                    supergramIsland.show();
+                    return;
+                }
+                if (id == 190918) {
                     SupergramTranslationWindow.show(ChatActivity.this, currentAccount, dialog_id, messages);
                     return;
                 }
@@ -56,6 +63,10 @@ text = text.replace(needle, needle + '''
 needle = '            translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));'
 assert text.count(needle) == 1
 text = text.replace(needle, '''            if (chatMode == 0) {
+                if (currentEncryptedChat == null && dialog_id != UserObject.VERIFY) {
+                    headerItem.lazilyAddSubItem(190916, R.drawable.outline_saved_24, "Остров чата");
+                }
+                headerItem.lazilyAddSubItem(190918, R.drawable.msg_translate, "Переводчик Supergram");
                 headerItem.lazilyAddSubItem(190914, R.drawable.ic_ab_reply, "Мои фразы");
                 headerItem.lazilyAddSubItem(190915, R.drawable.msg_translate, "Перевести черновик");
             }
