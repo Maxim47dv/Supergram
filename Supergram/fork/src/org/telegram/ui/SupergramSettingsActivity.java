@@ -209,6 +209,8 @@ public final class SupergramSettingsActivity extends BaseFragment {
     private boolean matches(String title, String detail) {
         if (query.isEmpty()) return true;
         String combined = normalize(TABS[renderingTab] + " " + sectionTitle + " " + title + " " + (detail == null ? "" : detail));
+        if (sectionTitle.equals("Остров чата")) combined += " закладки сохраненное сохраненные задачи";
+        if (title.equals("Стиль iOS")) combined += " айфон iphone";
         for (String word : query.split("\\s+")) {
             if (!combined.contains(word)) return false;
         }
@@ -241,23 +243,10 @@ public final class SupergramSettingsActivity extends BaseFragment {
         list.addView(description);
     }
 
-    private int sectionIcon() {
-        switch (sectionTitle) {
-            case "Оформление": return R.drawable.msg_colors;
-            case "Персонализация": return R.drawable.msg_theme;
-            case "Остров чата": return R.drawable.outline_saved_24;
-            case "Приватность": return R.drawable.outline_header_lock_24;
-            case "Сообщения": return R.drawable.msg_msgbubble;
-            case "Перевод на устройстве": return R.drawable.msg_translate;
-            case "Воспроизведение": return R.drawable.msg_video;
-            case "Голосовые сообщения": return R.drawable.msg_voice_speaker;
-            case "Интерфейс": return R.drawable.msg_photo_blur;
-            case "Python": return R.drawable.msg_folders;
-            default: return R.drawable.msg_text_check;
-        }
-    }
+    private static final int BLUE = 0xFF167CF2, PURPLE = 0xFF7351DC, GREEN = 0xFF129C75,
+            ORANGE = 0xFFE55732, TEAL = 0xFF007CBD, PINK = 0xFFCB4073, GREY = 0xFF656A78;
 
-    private LinearLayout item(String title, String detail) {
+    private LinearLayout item(int symbol, int color, String title, String detail) {
         LinearLayout row = new LinearLayout(getContext());
         if (!matches(title, detail)) return row;
         revealGroup();
@@ -273,9 +262,7 @@ public final class SupergramSettingsActivity extends BaseFragment {
         row.setPadding(dp(13), dp(7), dp(14), dp(7));
         row.setFocusable(true);
         row.setBackground(SupergramViews.ripple(18));
-        int[] colors = {0xFF167CF2, 0xFF7351DC, 0xFF129C75, 0xFFE55732, 0xFF007CBD, 0xFFCB4073};
-        int index = Math.floorMod(sectionTitle.hashCode() + group.getChildCount(), colors.length);
-        ImageView icon = SupergramViews.tileIcon(getContext(), sectionIcon(), colors[index]);
+        ImageView icon = SupergramViews.tileIcon(getContext(), symbol, color);
         LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(dp(31), dp(31));
         box.setMarginEnd(dp(13));
         row.addView(icon, box);
@@ -292,8 +279,8 @@ public final class SupergramSettingsActivity extends BaseFragment {
         return row;
     }
 
-    private void row(String title, String detail, Runnable click) {
-        LinearLayout row = item(title, detail);
+    private void row(int symbol, int color, String title, String detail, Runnable click) {
+        LinearLayout row = item(symbol, color, title, detail);
         if (row.getParent() == null) return;
         TextView arrow = label("›", 25, alpha(foreground(), 100), false);
         arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -301,8 +288,8 @@ public final class SupergramSettingsActivity extends BaseFragment {
         row.setOnClickListener(v -> click.run());
     }
 
-    private void toggle(String title, String detail, BooleanSupplier get, Consumer<Boolean> change) {
-        LinearLayout row = item(title, detail);
+    private void toggle(int symbol, int color, String title, String detail, BooleanSupplier get, Consumer<Boolean> change) {
+        LinearLayout row = item(symbol, color, title, detail);
         if (row.getParent() == null) return;
         SupergramViews.Toggle sw = new SupergramViews.Toggle(getContext());
         sw.setContentDescription(title);
@@ -315,18 +302,18 @@ public final class SupergramSettingsActivity extends BaseFragment {
         row.setOnClickListener(v -> sw.performClick());
     }
 
-    private void ruleToggle(String title, String detail, String key) {
-        toggle(title, detail, () -> SupergramPlugins.option(key), value -> SupergramPlugins.option(key, value));
+    private void ruleToggle(int symbol, int color, String title, String detail, String key) {
+        toggle(symbol, color, title, detail, () -> SupergramPlugins.option(key), value -> SupergramPlugins.option(key, value));
     }
 
     private void appearance() {
         if (query.isEmpty()) addPreview();
         section("Оформление");
-        toggle("Стиль iOS", "Округлые сообщения и оттенки палитры", SupergramGlass::ios, value -> {
+        toggle(R.drawable.msg_colors, BLUE, "Стиль iOS", "Округлые сообщения и оттенки палитры", SupergramGlass::ios, value -> {
             SupergramGlass.setIos(value);
             if (query.isEmpty()) updatePreview(SupergramGlass.level());
         });
-        toggle("Прозрачные панели", "Стекло в чатах и списке диалогов", SupergramGlass::enabled, value -> {
+        toggle(R.drawable.msg_photo_blur, PURPLE, "Прозрачные панели", "Стекло в чатах и списке диалогов", SupergramGlass::enabled, value -> {
             SupergramGlass.setEnabled(value);
             render();
         });
@@ -395,8 +382,8 @@ public final class SupergramSettingsActivity extends BaseFragment {
             group.addView(colors);
         }
         section("Персонализация");
-        row("Темы и обои", "Фон переписки, шрифт и форма сообщений", () -> presentFragment(new ThemeActivity(0)));
-        row("Сбросить оформление", "Стиль iOS, палитра «Лёд», прозрачность 58%", () -> {
+        row(R.drawable.msg_theme, TEAL, "Темы и обои", "Фон переписки, шрифт и форма сообщений", () -> presentFragment(new ThemeActivity(0)));
+        row(R.drawable.msg_reset, GREY, "Сбросить оформление", "Стиль iOS, палитра «Лёд», прозрачность 58%", () -> {
             SupergramGlass.resetAppearance();
             render();
         });
@@ -444,35 +431,35 @@ public final class SupergramSettingsActivity extends BaseFragment {
 
     private void chats() {
         section("Остров чата");
-        toggle("Остров в шапке", "Метки и дела вместо кнопки перевода",
+        toggle(R.drawable.outline_saved_24, BLUE, "Остров в шапке", "Метки и дела вместо кнопки перевода",
                 SupergramGlass::islandButton, SupergramGlass::setIslandButton);
-        toggle("Счётчик и отметки", "Прогресс дел вверху и полоска у сообщения",
+        toggle(R.drawable.msg_list, GREEN, "Счётчик и отметки", "Прогресс дел и полоска у сообщения",
                 SupergramGlass::showCount, SupergramGlass::setShowCount);
-        toggle("Текст без подписи", "Показывать доступный текст в списке меток",
+        toggle(R.drawable.msg_msgbubble, TEAL, "Текст без подписи", "Текст загруженных сообщений в списке меток",
                 SupergramGlass::showTitles, SupergramGlass::setShowTitles);
         note("В меню сообщения нажмите «На Остров». У каждого чата и темы свой список. Метки и подписи хранятся на телефоне до выхода из аккаунта. Оригиналы сообщений не копируются.");
-        row("Как работает Остров", "Сохранённые сообщения, метки и дела", () -> info(
+        row(R.drawable.msg_help, PURPLE, "Как работает Остров", "Сохранённые сообщения, метки и дела", () -> info(
                 "Добавьте метку через меню сообщения. Дайте ей подпись или выберите «Дело». Нажмите на метку для перехода к оригиналу, на кружок слева для завершения дела, на карандаш для изменения. Остров доступен и в меню чата. Если оригинал удалён, открыть его уже нельзя."));
         section("Приватность");
-        toggle("Скрывать превью", "Текст, подписи и миниатюры в списке чатов",
+        toggle(R.drawable.outline_header_lock_24, ORANGE, "Скрывать превью", "Текст, подписи и миниатюры в списке чатов",
                 SupergramGlass::masked, SupergramGlass::setMasked);
         note("Для быстрого переключения удерживайте шестерёнку в списке чатов. Уведомления настраиваются отдельно.");
         section("Сообщения");
-        row("Мои фразы", "Быстрые ответы для этого аккаунта", () -> SupergramPhrases.show(this, null));
-        ruleToggle("Убирать лишние пробелы", "В начале и конце обычного текста", "trim_text");
-        ruleToggle("Без предпросмотра ссылок", "Отключить карточки сайтов при отправке", "no_link_preview");
-        toggle("Три строки в списке чатов", "Показывать больше текста",
+        row(R.drawable.ic_ab_reply, BLUE, "Мои фразы", "Быстрые ответы для этого аккаунта", () -> SupergramPhrases.show(this, null));
+        ruleToggle(R.drawable.msg_text_check, GREEN, "Убирать лишние пробелы", "В начале и конце обычного текста", "trim_text");
+        ruleToggle(R.drawable.msg_link, TEAL, "Без предпросмотра ссылок", "Отключить карточки сайтов при отправке", "no_link_preview");
+        toggle(R.drawable.msg_list, PURPLE, "Три строки в списке чатов", "Показывать больше текста",
                 () -> SharedConfig.useThreeLinesLayout, SharedConfig::setUseThreeLinesLayout);
         section("Перевод на устройстве");
         languageRow(false);
         languageRow(true);
-        toggle("Загружать модели только по Wi-Fi", "После первой загрузки можно переводить офлайн",
+        toggle(R.drawable.msg_download, GREEN, "Загружать модели только по Wi-Fi", "После первой загрузки можно переводить офлайн",
                 () -> SupergramExtras.option("wifi_only", true), value -> SupergramPlugins.option("wifi_only", value));
         note("Перевод входящих и черновика доступен на Острове и в меню чата. Удерживайте кнопку в шапке для вставки фразы.");
     }
 
     private void languageRow(boolean draft) {
-        row(draft ? "Язык черновиков" : "Язык входящих", SupergramLanguages.currentName(draft),
+        row(draft ? R.drawable.msg_edit : R.drawable.msg_translate, draft ? ORANGE : PURPLE, draft ? "Язык черновиков" : "Язык входящих", SupergramLanguages.currentName(draft),
                 () -> showDialog(new AlertDialog.Builder(getParentActivity())
                         .setTitle("Переводить на").setItems(SupergramLanguages.NAMES, (dialog, index) -> {
                             SupergramLanguages.select(draft, index);
@@ -482,33 +469,33 @@ public final class SupergramSettingsActivity extends BaseFragment {
 
     private void media() {
         section("Воспроизведение");
-        toggle("Автозапуск GIF", null, SharedConfig::isAutoplayGifs, value -> SharedConfig.toggleAutoplayGifs());
-        toggle("Автозапуск видео", null, SharedConfig::isAutoplayVideo, value -> SharedConfig.toggleAutoplayVideo());
-        toggle("Повтор стикеров", "Зацикливать анимированные стикеры",
+        toggle(R.drawable.msg_gif_add, PINK, "Автозапуск GIF", null, SharedConfig::isAutoplayGifs, value -> SharedConfig.toggleAutoplayGifs());
+        toggle(R.drawable.msg_video, BLUE, "Автозапуск видео", null, SharedConfig::isAutoplayVideo, value -> SharedConfig.toggleAutoplayVideo());
+        toggle(R.drawable.msg_emoji_stickers, ORANGE, "Повтор стикеров", "Зацикливать анимированные стикеры",
                 SharedConfig::loopStickers, value -> SharedConfig.toggleLoopStickers());
-        toggle("Потоковое видео", "Начинать просмотр до полной загрузки",
+        toggle(R.drawable.msg_played, GREEN, "Потоковое видео", "Начинать просмотр до полной загрузки",
                 () -> SharedConfig.streamMedia, value -> SharedConfig.toggleStreamMedia());
         section("Голосовые сообщения");
-        toggle("Слушать у уха", "При поднятии телефона", () -> SharedConfig.raiseToListen, value -> SharedConfig.toggleRaiseToListen());
-        toggle("Говорить у уха", "Записывать голосовое при поднятии телефона",
+        toggle(R.drawable.msg_voice_speaker, TEAL, "Слушать у уха", "При поднятии телефона", () -> SharedConfig.raiseToListen, value -> SharedConfig.toggleRaiseToListen());
+        toggle(R.drawable.msg_voice_unmuted, PINK, "Говорить у уха", "Записывать голосовое при поднятии телефона",
                 () -> SharedConfig.raiseToSpeak, value -> SharedConfig.toggleRaiseToSpeak());
         section("Интерфейс");
-        toggle("Анимации", "Переходы между экранами и элементами",
+        toggle(R.drawable.msg_photo_blur, BLUE, "Анимации", "Переходы между экранами и элементами",
                 SharedConfig::animationsEnabled, value -> SupergramExtras.toggleAnimations());
     }
 
     private void plugins() {
         section("Python");
-        row("Плагины exteraGram", "Установка и настройка .plugin и .elyx",
+        row(R.drawable.msg_settings, PURPLE, "Плагины exteraGram", "Установка и настройка .plugin и .elyx",
                 () -> presentFragment(new org.telegram.ui.Plugins.PluginsActivity()));
-        row("Каталог в Telegram", SupergramPlugins.catalog(),
+        row(R.drawable.msg_folders, BLUE, "Каталог в Telegram", SupergramPlugins.catalog(),
                 () -> Browser.openUrl(getParentActivity(), SupergramPlugins.catalog()));
-        row("Изменить каталог", "Выбрать другой публичный канал", this::changeCatalog);
+        row(R.drawable.msg_edit, ORANGE, "Изменить каталог", "Выбрать другой публичный канал", this::changeCatalog);
         note("Новые плагины выключены. Совместимость зависит от версии SDK и возможностей плагина.");
         section("Правила текста");
-        ruleToggle("Применять правила", "Для новых сообщений без форматирования", "plugins_enabled");
-        row("Импортировать правило", "Файл .sgplugin до 64 КБ", this::importRule);
-        row("Проверить текст", "Посмотреть результат перед отправкой", () -> {
+        ruleToggle(R.drawable.msg_text_check, GREEN, "Применять правила", "Для новых сообщений без форматирования", "plugins_enabled");
+        row(R.drawable.msg_download, TEAL, "Импортировать правило", "Файл .sgplugin до 64 КБ", this::importRule);
+        row(R.drawable.msg_search, PURPLE, "Проверить текст", "Посмотреть результат перед отправкой", () -> {
             EditText input = editor(".hi");
             showDialog(new AlertDialog.Builder(getParentActivity()).setTitle("Проверка правил")
                     .setView(input).setNegativeButton("Отмена", null)
@@ -522,7 +509,7 @@ public final class SupergramSettingsActivity extends BaseFragment {
             if (plugin == null) continue;
             String detail = (plugin.optBoolean("enabled") ? "Включено" : "Выключено")
                     + " · " + plugin.optString("version", "1.0") + "\n" + plugin.optString("description");
-            row(plugin.optString("name"), detail, () -> ruleActions(plugin));
+            row(R.drawable.msg_text_check, BLUE, plugin.optString("name"), detail, () -> ruleActions(plugin));
         }
         note("Главный переключатель приостанавливает все простые правила, сохраняя выбор каждого из них.");
     }

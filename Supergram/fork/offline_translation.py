@@ -17,8 +17,7 @@ text = text.replace(needle, needle + '''
         }
 ''')
 start = text.index('actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {')
-needle = 'public void onItemClick(final int id) {'
-position = text.index(needle, start) + len(needle)
+position = text.index('                if (id == -1) {', start)
 text = text[:position] + '''
                 if (id == 190914) {
                     SupergramPhrases.show(ChatActivity.this, chatActivityEnterView);
@@ -52,13 +51,17 @@ text = text[:position] + '''
             options.add(190913);
         }
 ''' + text[position:]
-needle = '    private void processSelectedOption(int option) {'
+# Run both Supergram actions inside the native switch. Telegram clears the
+# selected message and dismisses the dimmed popup after the switch.
+needle = '        boolean preserveDim = false;\n        switch (option) {'
 assert text.count(needle) == 1
 text = text.replace(needle, needle + '''
-        if (option == 190913) {
-            SupergramTranslationWindow.showMessage(this, selectedObject);
-            return;
-        }
+            case 190913:
+                SupergramTranslationWindow.showMessage(this, selectedObject);
+                break;
+            case 190917:
+                if (supergramIsland != null) supergramIsland.choose(selectedObject);
+                break;
 ''')
 needle = '            translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));'
 assert text.count(needle) == 1

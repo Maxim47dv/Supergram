@@ -47,11 +47,8 @@ text = text[:start] + insert(text[start:], anchor, '''
             items.add(supergramIsland.book().find(message.getId()) == null ? "На Остров" : "Изменить метку");
             options.add(190917);
         }''')
-text = insert(text, '    private void processSelectedOption(int option) {', '''
-        if (option == 190917 && supergramIsland != null) {
-            supergramIsland.choose(selectedObject);
-            return;
-        }''')
+if 'case 190917:' not in text or '        closeMenu(!preserveDim);' not in text:
+    raise RuntimeError('Telegram message menu cleanup changed')
 text = insert(text, '    public class ThemeDelegate implements Theme.ResourcesProvider, ChatActionCell.ThemeDelegate, MessagePreviewView.ResourcesDelegate {', '''
         public void drawSupergramMarker(android.graphics.Canvas canvas, android.graphics.Rect bounds,
                                         MessageObject message, float opacity) {
