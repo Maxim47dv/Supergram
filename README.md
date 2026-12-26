@@ -1,10 +1,17 @@
-# Supergram 0.15
+# Supergram 0.16
 
 Неофициальный клиент Telegram для Android 7.0+ ARM64.
 
-[Скачать APK для ARM64](https://github.com/Maxim47dv/Supergram/releases/download/v0.15/Supergram-0.15-arm64.apk) · [Все версии](https://github.com/Maxim47dv/Supergram/releases)
+[Скачать APK для ARM64](https://github.com/Maxim47dv/Supergram/releases/download/v0.16/Supergram-0.16-arm64.apk) · [Все версии](https://github.com/Maxim47dv/Supergram/releases)
 
-## iOS-inspired interface (0.15)
+## iOS-inspired interface (0.16)
+
+Android ARM64 preview, AfatDebug. The workflow compares the signing certificate with 0.15 and verifies the package and ABI before publishing. The debug signing key is shared upstream and cannot establish publisher identity.
+
+- Full-width push and pop transitions with a lighter edge-swipe threshold. Custom transitions, scroll guards and predictive back stay with the host.
+- Adaptive tab labels, unread indicators, search controls, profile headers, contact and call rows, grouped settings and system font scaling in alerts.
+- A square Supergram mark on the welcome screen, a width-limited action button and revised phone entry.
+
 
 - Unified light/dark palette for chat list, settings, contacts, calls, profiles, search, alerts, and message composer.
 - Custom Android vector icons for the main tabs, back, attachment, and send actions; existing navigation and badges remain intact.

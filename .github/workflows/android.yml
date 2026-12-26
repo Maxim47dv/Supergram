@@ -46,7 +46,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y nasm ninja-build
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
-      - name: Configure Supergram 0.15
+      - name: Configure Supergram 0.16
         env:
           SUPERGRAM_API_ID: ${{ secrets.SUPERGRAM_API_ID }}
           SUPERGRAM_API_HASH: ${{ secrets.SUPERGRAM_API_HASH }}
@@ -78,15 +78,34 @@ jobs:
           path: |
             Telegram/TMessagesProj/.cxx
             Telegram/TMessagesProj/build/intermediates/cxx
-      - name: Verify APK signature
+      - name: Verify APK signature, signing continuity, package, version and ABI
         run: |
           set -euo pipefail
-          for apk in Telegram/TMessagesProj_App/build/outputs/apk/afat/debug/*.apk; do
-            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
-          done
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          apks=(Telegram/TMessagesProj_App/build/outputs/apk/afat/debug/*.apk)
+          test "${#apks[@]}" -eq 1
+          apk="${apks[0]}"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee current.txt
+          "$tools/aapt" dump badging "$apk" > badging.txt
+          grep -E "^(package:|native-code:|sdkVersion:|targetSdkVersion:)" badging.txt
+          grep -Eq "^package: name='org.supergram.app' versionCode='73009' versionName='[^']*-Supergram-0.16'" badging.txt
+          python3 - "$apk" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              abis = {p.split('/')[1] for p in apk.namelist() if p.startswith('lib/') and p.endswith('.so')}
+              if abis != {'arm64-v8a'}:
+                  raise SystemExit(f'Unexpected ABIs: {abis}')
+          PY
+          curl --retry 3 -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.15/Supergram-0.15-arm64.apk" -o previous.apk
+          echo "715b4c5be88042031d86b294d95be255d26f79d0e31c97e03ec324ab2c246166  previous.apk" | sha256sum -c -
+          "$tools/apksigner" verify --print-certs previous.apk > previous.txt
+          grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' current.txt > current.signers
+          grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' previous.txt > previous.signers
+          diff -u previous.signers current.signers
+          sha256sum "$apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: Supergram-0.15-iOS-Android-arm64
+          name: Supergram-0.16-iOS-Android-arm64
           path: Telegram/TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
           if-no-files-found: error
           retention-days: 7
@@ -100,9 +119,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Supergram-0.15-iOS-Android-arm64
+          name: Supergram-0.16-iOS-Android-arm64
           path: release
-      - name: Publish verified 0.15 Android APK
+      - name: Publish verified 0.16 Android APK
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -110,9 +129,9 @@ jobs:
           set -euo pipefail
           mapfile -t apks < <(find release -type f -name '*.apk')
           test "${#apks[@]}" -eq 1
-          cp "${apks[0]}" Supergram-0.15-arm64.apk
-          if gh release view v0.15 >/dev/null 2>&1; then
-            echo "v0.15 already published; not overwriting its artifact"
+          cp "${apks[0]}" Supergram-0.16-arm64.apk
+          if gh release view v0.16 >/dev/null 2>&1; then
+            echo "v0.16 already published; not overwriting its artifact"
           else
-            gh release create v0.15 Supergram-0.15-arm64.apk --target "$GITHUB_SHA" --title "Supergram 0.15 - iOS interface" --notes "Android ARM64 build. Unified light/dark iOS-inspired appearance, custom navigation icons, chat controls and search. Existing Island and plugins preserved."
+            gh release create v0.16 Supergram-0.16-arm64.apk --target "$GITHUB_SHA" --title "Supergram 0.16 - Android ARM64 preview" --notes "Android ARM64 test build (AfatDebug, debug signature). Updated navigation, swipe transitions, chat list and composer, search, profiles, contacts, calls, settings, welcome and sign-in. Includes Island, translation and plug-ins. The APK signing certificate is checked against 0.15. This is not a production build."
           fi

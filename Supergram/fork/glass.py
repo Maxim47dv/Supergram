@@ -77,7 +77,8 @@ text = after(text, '        float cornersRadius = dp(8) * cornerProgress;', '''
         final boolean hidePreview = supergramMask();
         if (glassRow) {
             SupergramGlass.row(canvas, supergramPaint, getMeasuredWidth(), getMeasuredHeight(),
-                    getIsPinned(), unreadCount > 0 && !isCounterMuted());
+                    getIsPinned(), unreadCount > 0 && !isCounterMuted(), useSeparator,
+                    dp(messagePaddingStart + (useForceThreeLines || SharedConfig.useThreeLinesLayout ? 6 : 4)));
         }
 ''')
 text = replace_once(text, '            if (messageNameLayout != null && !isForumCell()) {', '''

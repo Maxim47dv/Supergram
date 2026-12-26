@@ -175,14 +175,14 @@ public final class SupergramGlass {
         if (!incoming && !outgoing && !gradient) return original;
         boolean selected = key == Theme.key_chat_inBubbleSelected || key == Theme.key_chat_outBubbleSelected;
         boolean light = Color.red(original) * 3 + Color.green(original) * 6 + Color.blue(original) > 1480;
-        if (incoming) return blend(original, light ? 0xFFE9E9EF : 0xFF2C2C2E, selected ? 28 : 80);
+        if (incoming) return blend(original, light ? 0xFFE7E7EC : 0xFF2C2C30, selected ? 28 : 80);
         int tint = gradient ? secondary(palette) : swatch(palette);
-        int target = blend(light ? 0xFFFFFFFF : 0xFF0C1426, tint, light ? 24 : 52);
+        int target = blend(light ? 0xFFFFFFFF : 0xFF0C1426, tint, light ? 30 : 48);
         return blend(original, target, selected ? 32 : gradient ? 42 : 80);
     }
 
     public static int radius(int original) {
-        return ios() ? 18 : original;
+        return ios() ? 20 : original;
     }
 
     static GradientDrawable surface(int radius, int intensity) {
@@ -204,20 +204,20 @@ public final class SupergramGlass {
     }
 
     /** Drawn after swipe translation. The same paint is reused between frames. */
-    public static void row(Canvas canvas, Paint paint, int width, int height, boolean pinned, boolean unread) {
+    public static void row(Canvas canvas, Paint paint, int width, int height, boolean pinned, boolean unread, boolean separator, int textInset) {
         boolean night = Theme.isCurrentThemeDark();
         int base = Theme.getColor(Theme.key_windowBackgroundWhite);
         int fill = blend(base, swatch(palette), pinned ? 10 : unread ? 4 : 0);
         if (ios) {
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(base);
-            canvas.drawRect(0, 0, width, height, paint);
-            if (pinned) {
-                paint.setColor(alpha(accent(), night ? 26 : 15));
+            // The list backdrop already supplies the paper. Keep pressed/selection states visible.
+            if (unread && !pinned) {
+                paint.setColor(alpha(accent(), night ? 16 : 8));
                 canvas.drawRect(0, 0, width, height, paint);
             }
+            if (!separator) return;
             paint.setColor(Theme.getColor(Theme.key_divider));
-            float start = dp(76);
+            float start = Math.min(width, textInset);
             if (org.telegram.messenger.LocaleController.isRTL) {
                 canvas.drawRect(0, height - 1, width - start, height, paint);
             } else {
@@ -226,7 +226,7 @@ public final class SupergramGlass {
             return;
         }
         int inset = dp(6);
-        float radius = dp(ios ? 22 : 19);
+        float radius = dp(19);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(alpha(fill, 255 - level * 108 / 100));
         canvas.drawRoundRect(inset, dp(2), width - inset, height - dp(2), radius, radius, paint);

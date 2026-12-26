@@ -1,6 +1,7 @@
 package org.telegram.ui;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SupergramStyle;
 import org.telegram.ui.ActionBar.Theme;
 
 /** iOS-inspired presentation, implemented with Android resources. */
@@ -12,7 +13,22 @@ public final class SupergramIos {
     private static int paper() { return dark() ? 0xFF1C1C1E : 0xFFFFFFFF; }
     private static int base() { return dark() ? 0xFF000000 : 0xFFF2F2F7; }
     private static int ink() { return dark() ? 0xFFF5F5F7 : 0xFF151517; }
-    private static int muted() { return dark() ? 0xFFAEAEB2 : 0xFF64646E; }
+    public static boolean motion() {
+        return org.telegram.messenger.SharedConfig.animationsEnabled()
+                && (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled());
+    }
+
+    /** Fixed toolbar slots can grow only up to the space reserved for the label. */
+    public static float scaled(android.view.View view, float dp, float limit) {
+        float scale = view.getResources().getConfiguration().fontScale;
+        return SupergramStyle.scaled(scale, dp, limit);
+    }
+
+    public static int badge() {
+        return org.telegram.messenger.SupergramStyle.BADGE;
+    }
+
+    private static int muted() { return dark() ? SupergramStyle.DARK_SECONDARY : SupergramStyle.LIGHT_SECONDARY; }
     public static int backIcon(int original) {
         return enabled() && original == R.drawable.ic_ab_back ? R.drawable.sg_ios_back : original;
     }
@@ -28,7 +44,8 @@ public final class SupergramIos {
                 || key == Theme.key_actionBarActionModeDefault
                 || key == Theme.key_chat_messagePanelBackground
                 || key == Theme.key_chats_menuBackground) return paper();
-        if (key == Theme.key_windowBackgroundGray
+        if (key == Theme.key_graySection
+                || key == Theme.key_windowBackgroundGray
                 || key == Theme.key_dialogBackgroundGray) return base();
         if (key == Theme.key_windowBackgroundWhiteBlackText
                 || key == Theme.key_actionBarDefaultTitle
@@ -43,7 +60,12 @@ public final class SupergramIos {
                 || key == Theme.key_actionBarDefaultSearch
                 || key == Theme.key_dialogSearchText
                 || key == Theme.key_actionBarDefaultSubmenuItem) return ink();
-        if (key == Theme.key_actionBarDefaultSubtitle
+        if (key == Theme.key_graySectionText
+                || key == Theme.key_dialogTextGray2
+                || key == Theme.key_chats_message_threeLines
+                || key == Theme.key_windowBackgroundWhiteHintText
+                || key == Theme.key_windowBackgroundWhiteGrayText4
+                || key == Theme.key_actionBarDefaultSubtitle
                 || key == Theme.key_chats_message
                 || key == Theme.key_chats_messageArchived
                 || key == Theme.key_chats_date
@@ -63,6 +85,13 @@ public final class SupergramIos {
         if (key == Theme.key_listSelector
                 || key == Theme.key_actionBarDefaultSelector
                 || key == Theme.key_dialogButtonSelector) return dark() ? 0x22409CFF : 0x180067D9;
+        // Filled controls have white glyphs even in dark mode. Keep their blue deep enough.
+        if (key == Theme.key_dialogFloatingButton
+                || key == Theme.key_chats_actionBackground
+                || key == Theme.key_checkbox
+                || key == Theme.key_checkboxSquareBackground
+                || key == Theme.key_chats_unreadCounter) return org.telegram.messenger.SupergramStyle.FILL;
+        if (key == Theme.key_chats_unreadCounterMuted) return 0xFF686872;
         if (key == Theme.key_actionBarDefaultIcon
                 || key == Theme.key_actionBarDefaultArchivedIcon
                 || key == Theme.key_glass_defaultIcon
@@ -90,12 +119,7 @@ public final class SupergramIos {
                 || key == Theme.key_chat_attachActiveTab
                 || key == Theme.key_groupcreate_cursor
                 || key == Theme.key_profile_tabSelectedText
-                || key == Theme.key_profile_tabSelectedLine
-                || key == Theme.key_chats_unreadCounter
-                || key == Theme.key_dialogFloatingButton
-                || key == Theme.key_chats_actionBackground
-                || key == Theme.key_checkbox
-                || key == Theme.key_checkboxSquareBackground) return tint();
+                || key == Theme.key_profile_tabSelectedLine) return tint();
         if (key == Theme.key_switchTrackChecked
                 || key == Theme.key_switchTrackBlueChecked
                 || key == Theme.key_switch2TrackChecked) return dark() ? 0xFF30D158 : 0xFF34C759;

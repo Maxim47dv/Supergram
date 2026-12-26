@@ -76,7 +76,8 @@ public final class SupergramSettingsActivity extends BaseFragment {
         });
         scroll = new ScrollView(context);
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.setBackground(new SupergramGlass.Backdrop());
+        if (SupergramIos.enabled()) scroll.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        else scroll.setBackground(new SupergramGlass.Backdrop());
         scroll.setClipToPadding(false);
         scroll.setPadding(dp(16), 0, dp(16), dp(40));
         LinearLayout root = column();
@@ -88,16 +89,17 @@ public final class SupergramSettingsActivity extends BaseFragment {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setLetterSpacing(-0.025f);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView version = label("0.15", 13, SupergramViews.muted(), true);
+        TextView version = label("0.16", 13, SupergramViews.muted(), true);
         version.setPadding(dp(10), dp(5), dp(10), dp(5));
         version.setBackground(tile(14, alpha(foreground(), 16)));
         header.addView(version);
         header.setPadding(dp(2), dp(9), dp(2), dp(11));
         root.addView(header);
         LinearLayout field = new LinearLayout(context);
-        field.setBackground(tile(15, alpha(foreground(), 19)));
+        field.setBackground(SupergramIos.enabled()
+                ? tile(12, Theme.getColor(Theme.key_dialogSearchBackground)) : tile(15, alpha(foreground(), 19)));
         field.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView glass = SupergramViews.icon(context, R.drawable.msg_search, SupergramViews.muted());
+        ImageView glass = SupergramViews.icon(context, SupergramIos.enabled() ? R.drawable.sg_ios_search : R.drawable.msg_search, SupergramViews.muted());
         glass.setPadding(dp(11), dp(8), dp(6), dp(8));
         field.addView(glass, new LinearLayout.LayoutParams(dp(39), dp(40)));
         search = new EditText(context);
@@ -115,13 +117,14 @@ public final class SupergramSettingsActivity extends BaseFragment {
             return true;
         });
         search.setText(query);
-        field.addView(search, new LinearLayout.LayoutParams(0, dp(45), 1));
+        search.setMinHeight(dp(48));
+        field.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
         clear = SupergramViews.icon(context, R.drawable.msg_close, SupergramViews.muted());
         clear.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         clear.setContentDescription("Очистить поиск");
         clear.setPadding(dp(12), dp(12), dp(12), dp(12));
         clear.setOnClickListener(v -> clearSearch());
-        field.addView(clear, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        field.addView(clear, new LinearLayout.LayoutParams(dp(48), dp(48)));
         root.addView(field);
         bar = new HorizontalScrollView(context);
         bar.setHorizontalScrollBarEnabled(false);
@@ -221,11 +224,13 @@ public final class SupergramSettingsActivity extends BaseFragment {
         sectionTitle = title;
         heading = label(query.isEmpty() ? title : TABS[renderingTab] + " · " + title, 13, SupergramViews.muted(), true);
         heading.setPadding(dp(15), dp(19), dp(12), dp(7));
+        if (android.os.Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
         heading.setVisibility(View.GONE);
         list.addView(heading);
         group = column();
         group.setPadding(0, dp(2), 0, dp(2));
-        group.setBackground(SupergramGlass.surface(21, SupergramGlass.level() * 55 / 100));
+        group.setBackground(SupergramIos.enabled() ? tile(15, Theme.getColor(Theme.key_windowBackgroundWhite))
+                : SupergramGlass.surface(21, SupergramGlass.level() * 55 / 100));
         group.setVisibility(View.GONE);
         list.addView(group, new LinearLayout.LayoutParams(-1, -2));
     }
@@ -343,7 +348,7 @@ public final class SupergramSettingsActivity extends BaseFragment {
                 @Override public void onStartTrackingTouch(SeekBar bar) {}
                 @Override public void onStopTrackingTouch(SeekBar bar) {
                     SupergramGlass.setLevel(bar.getProgress());
-                    controls.setBackground(SupergramGlass.surface(23, bar.getProgress() * 65 / 100));
+                    if (!SupergramIos.enabled()) controls.setBackground(SupergramGlass.surface(23, bar.getProgress() * 65 / 100));
                 }
             });
             group.addView(slider, new LinearLayout.LayoutParams(-1, dp(48)));

@@ -112,7 +112,7 @@ final class SupergramViews {
             final int index = i;
             boolean current = i == selected;
             TextView button = label(context, titles[i], 14, ink(), current);
-            button.setMinHeight(dp(39));
+            button.setMinHeight(dp(48));
             button.setPadding(dp(7), dp(5), dp(7), dp(5));
             button.setGravity(Gravity.CENTER);
             button.setSelected(current);

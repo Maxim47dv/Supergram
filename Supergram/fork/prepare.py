@@ -7,9 +7,9 @@ import runpy
 import shutil
 import sys
 
-VERSION = "0.15"
+VERSION = "0.16"
 BASE_VERSION_CODE = 7291
-SUPERGRAM_VERSION_CODE = 7299
+SUPERGRAM_VERSION_CODE = 7300
 base = Path(__file__).resolve().parent
 
 root = Path(sys.argv[1]).resolve()
@@ -107,6 +107,6 @@ tests = root / 'TMessagesProj/src/test/java/org/telegram/messenger'
 tests.mkdir(parents=True, exist_ok=True)
 for test in sorted(base.glob('Supergram*Test.java')):
     shutil.copyfile(test, tests / test.name)
-for script in ('features.py', 'python_engine.py', 'extras.py', 'offline_translation.py', 'glass.py', 'island.py', 'ios.py'):
+for script in ('features.py', 'python_engine.py', 'extras.py', 'offline_translation.py', 'glass.py', 'island.py', 'ios.py', 'interface.py'):
     runpy.run_path(str(base / script), run_name="__main__")
 print(f'Prepared Supergram {VERSION} for ARM64')
