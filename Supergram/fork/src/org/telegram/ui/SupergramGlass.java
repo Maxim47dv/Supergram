@@ -135,7 +135,7 @@ public final class SupergramGlass {
     }
 
     static int accent() {
-        return PALETTES[palette()][Theme.isCurrentThemeDark() ? 1 : 0];
+        return SupergramIos.enabled() ? SupergramIos.tint() : PALETTES[palette()][Theme.isCurrentThemeDark() ? 1 : 0];
     }
 
     static int swatch(int index) { return PALETTES[index][2]; }
@@ -175,7 +175,7 @@ public final class SupergramGlass {
         if (!incoming && !outgoing && !gradient) return original;
         boolean selected = key == Theme.key_chat_inBubbleSelected || key == Theme.key_chat_outBubbleSelected;
         boolean light = Color.red(original) * 3 + Color.green(original) * 6 + Color.blue(original) > 1480;
-        if (incoming) return blend(original, light ? 0xFFF9FAFF : 0xFF272731, selected ? 28 : 64);
+        if (incoming) return blend(original, light ? 0xFFE9E9EF : 0xFF2C2C2E, selected ? 28 : 80);
         int tint = gradient ? secondary(palette) : swatch(palette);
         int target = blend(light ? 0xFFFFFFFF : 0xFF0C1426, tint, light ? 24 : 52);
         return blend(original, target, selected ? 32 : gradient ? 42 : 80);
@@ -208,7 +208,24 @@ public final class SupergramGlass {
         boolean night = Theme.isCurrentThemeDark();
         int base = Theme.getColor(Theme.key_windowBackgroundWhite);
         int fill = blend(base, swatch(palette), pinned ? 10 : unread ? 4 : 0);
-        int inset = dp(ios ? 8 : 6);
+        if (ios) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(base);
+            canvas.drawRect(0, 0, width, height, paint);
+            if (pinned) {
+                paint.setColor(alpha(accent(), night ? 26 : 15));
+                canvas.drawRect(0, 0, width, height, paint);
+            }
+            paint.setColor(Theme.getColor(Theme.key_divider));
+            float start = dp(76);
+            if (org.telegram.messenger.LocaleController.isRTL) {
+                canvas.drawRect(0, height - 1, width - start, height, paint);
+            } else {
+                canvas.drawRect(start, height - 1, width, height, paint);
+            }
+            return;
+        }
+        int inset = dp(6);
         float radius = dp(ios ? 22 : 19);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(alpha(fill, 255 - level * 108 / 100));
@@ -247,7 +264,7 @@ public final class SupergramGlass {
             Rect bounds = getBounds();
             if (bounds.isEmpty()) return;
             int base = Theme.getColor(Theme.key_windowBackgroundWhite);
-            if (!enabled()) {
+            if (!enabled() || SupergramIos.enabled()) {
                 paint.setShader(null);
                 paint.setColor(base);
                 paint.setAlpha(opacity);

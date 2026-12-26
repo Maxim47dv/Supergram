@@ -88,7 +88,7 @@ public final class SupergramSettingsActivity extends BaseFragment {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setLetterSpacing(-0.025f);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView version = label("0.14", 13, SupergramViews.muted(), true);
+        TextView version = label("0.15", 13, SupergramViews.muted(), true);
         version.setPadding(dp(10), dp(5), dp(10), dp(5));
         version.setBackground(tile(14, alpha(foreground(), 16)));
         header.addView(version);
@@ -309,7 +309,7 @@ public final class SupergramSettingsActivity extends BaseFragment {
     private void appearance() {
         if (query.isEmpty()) addPreview();
         section("Оформление");
-        toggle(R.drawable.msg_colors, BLUE, "Стиль iOS", "Округлые сообщения и оттенки палитры", SupergramGlass::ios, value -> {
+        toggle(R.drawable.msg_colors, BLUE, "Стиль iOS", "Вкладки, кнопки, цвета, поиск и чаты. После изменения переоткройте приложение", SupergramGlass::ios, value -> {
             SupergramGlass.setIos(value);
             if (query.isEmpty()) updatePreview(SupergramGlass.level());
         });

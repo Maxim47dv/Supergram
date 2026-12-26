@@ -46,7 +46,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y nasm ninja-build
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
-      - name: Configure Supergram 0.14
+      - name: Configure Supergram 0.15
         env:
           SUPERGRAM_API_ID: ${{ secrets.SUPERGRAM_API_ID }}
           SUPERGRAM_API_HASH: ${{ secrets.SUPERGRAM_API_HASH }}
@@ -78,9 +78,41 @@ jobs:
           path: |
             Telegram/TMessagesProj/.cxx
             Telegram/TMessagesProj/build/intermediates/cxx
+      - name: Verify APK signature
+        run: |
+          set -euo pipefail
+          for apk in Telegram/TMessagesProj_App/build/outputs/apk/afat/debug/*.apk; do
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: Supergram-0.14-Python-Android-arm64
+          name: Supergram-0.15-iOS-Android-arm64
           path: Telegram/TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
           if-no-files-found: error
           retention-days: 7
+
+  release:
+    needs: apk
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Supergram-0.15-iOS-Android-arm64
+          path: release
+      - name: Publish verified 0.15 Android APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find release -type f -name '*.apk')
+          test "${#apks[@]}" -eq 1
+          cp "${apks[0]}" Supergram-0.15-arm64.apk
+          if gh release view v0.15 >/dev/null 2>&1; then
+            echo "v0.15 already published; not overwriting its artifact"
+          else
+            gh release create v0.15 Supergram-0.15-arm64.apk --target "$GITHUB_SHA" --title "Supergram 0.15 - iOS interface" --notes "Android ARM64 build. Unified light/dark iOS-inspired appearance, custom navigation icons, chat controls and search. Existing Island and plugins preserved."
+          fi

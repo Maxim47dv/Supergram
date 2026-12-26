@@ -7,9 +7,9 @@ import runpy
 import shutil
 import sys
 
-VERSION = "0.14"
+VERSION = "0.15"
 BASE_VERSION_CODE = 7291
-SUPERGRAM_VERSION_CODE = 7298
+SUPERGRAM_VERSION_CODE = 7299
 base = Path(__file__).resolve().parent
 
 root = Path(sys.argv[1]).resolve()
@@ -85,6 +85,10 @@ icon = base / 'assets/supergram_icon.png'
 destination = root / 'TMessagesProj/src/main/res/drawable-nodpi/supergram_icon.png'
 destination.parent.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(icon, destination)
+for vector in (base / 'assets/ios').glob('*.xml'):
+    target = root / 'TMessagesProj/src/main/res/drawable' / vector.name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(vector, target)
 for manifest in (root / 'TMessagesProj/config').glob('**/AndroidManifest*.xml'):
     text = manifest.read_text()
     text = re.sub(r'android:(icon|roundIcon)="@mipmap/[^\"]+"', r'android:\1="@drawable/supergram_icon"', text)
@@ -103,6 +107,6 @@ tests = root / 'TMessagesProj/src/test/java/org/telegram/messenger'
 tests.mkdir(parents=True, exist_ok=True)
 for test in sorted(base.glob('Supergram*Test.java')):
     shutil.copyfile(test, tests / test.name)
-for script in ('features.py', 'python_engine.py', 'extras.py', 'offline_translation.py', 'glass.py', 'island.py'):
+for script in ('features.py', 'python_engine.py', 'extras.py', 'offline_translation.py', 'glass.py', 'island.py', 'ios.py'):
     runpy.run_path(str(base / script), run_name="__main__")
 print(f'Prepared Supergram {VERSION} for ARM64')
