@@ -7,9 +7,9 @@ import runpy
 import shutil
 import sys
 
-VERSION = "0.17"
+VERSION = "0.18"
 BASE_VERSION_CODE = 7291
-SUPERGRAM_VERSION_CODE = 7301
+SUPERGRAM_VERSION_CODE = 7302
 base = Path(__file__).resolve().parent
 
 root = Path(sys.argv[1]).resolve()
