@@ -1,8 +1,22 @@
-# Supergram 0.18
+# Supergram 0.19
 
 Неофициальный клиент Telegram для Android 7.0+ ARM64.
 
-[Скачать APK для ARM64](https://github.com/Maxim47dv/Supergram/releases/download/v0.18/Supergram-0.18-arm64.apk) · [Все версии](https://github.com/Maxim47dv/Supergram/releases)
+[Скачать APK для ARM64](https://github.com/Maxim47dv/Supergram/releases/download/v0.19/Supergram-0.19-arm64.apk) · [Все версии](https://github.com/Maxim47dv/Supergram/releases)
+
+## Что нового в 0.19
+
+Большое функциональное обновление без редизайна: навигация, тема, анимации, иконки и основная компоновка 0.18 сохранены. Новые возможности находятся в существующих меню и настройках.
+
+- **Умный поиск настроек** понимает русско-английскую раскладку и транслит: `gthtdjl` найдёт «перевод», `ostrov` — «Остров».
+- **Шаблоны быстрых ответов** с повторно используемыми полями, локальной датой и временем, курсором и редактируемым предпросмотром. В «Мои фразы» можно сохранить `Привет, {{поле:Имя}}! Сегодня {{дата}}. {{курсор}}`, удержать фразу, нажать «Заполнить шаблон» и вставить результат в черновик. Ничего не отправляется автоматически.
+- **Шесть текстовых команд**: `.task`, `.meet`, `.thanks`, `.lower`, `.upper`, `.tidy`. Включаются отдельно в разделе «Плагины» (набор «Текстовые команды» и переключатель «Применять правила»). Формат `command_args` расширяет локальные правила .sgplugin; в стандартном состоянии отключён.
+- **Умная автозагрузка медиа**: три независимых выключенных по умолчанию ограничения для лимитных сетей, режима энергосбережения и нехватки места. Настройки → Медиа. Ручная загрузка сохраняется, файлы не удаляются, начатые загрузки не прерываются новыми правилами.
+- **Переводчик** повторно использует результаты в пределах одного открытого окна, освобождает ссылки на закрытый экран и не запускает следующий этап обработки после отмены. Кэш не хранится на диске.
+- **Остров**: индекс меток ускоряет поиск записей при прокрутке, счётчики не перебирают список, массовое удаление обрабатывается без повторного перебора всей пачки; формат локальных данных сохранён.
+- Проверки сборки защищают исходные визуальные ресурсы, брендинг, сертификат и запрещают добавлять новые разрешения Android. Это тестовая сборка ARM64; замеры на телефоне и сравнение производительности с другими клиентами ещё не выполнены.
+
+[Предыдущая версия 0.18](https://github.com/Maxim47dv/Supergram/releases/tag/v0.18) остаётся доступной.
 
 ## Исправления в 0.18
 
@@ -18,7 +32,7 @@
 
 ## iOS-inspired interface (0.16)
 
-Android ARM64 preview, AfatDebug. The workflow compares the signing certificate with 0.17 and verifies the package and ABI before publishing. The debug signing key is shared upstream and cannot establish publisher identity.
+Android ARM64 preview, AfatDebug. The workflow compares the signing certificate with 0.18 and verifies the package and ABI before publishing. The debug signing key is shared upstream and cannot establish publisher identity.
 
 - Full-width push and pop transitions with a lighter edge-swipe threshold. Custom transitions, scroll guards and predictive back stay with the host.
 - Adaptive tab labels, unread indicators, search controls, profile headers, contact and call rows, grouped settings and system font scaling in alerts.

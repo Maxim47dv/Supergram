@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "supergram.textkit",
+  "name": "Текстовые команды",
+  "version": "1.0",
+  "description": "Введите команду и текст через пробел: .task задача, .meet тема, .thanks имя, .lower текст, .upper текст, .tidy текст. Работает локально при отправке обычного сообщения.",
+  "rules": [
+    {
+      "type": "command_args",
+      "from": ".task",
+      "to": "☐ {{args}}"
+    },
+    {
+      "type": "command_args",
+      "from": ".meet",
+      "to": "Встреча: {{args}}"
+    },
+    {
+      "type": "command_args",
+      "from": ".thanks",
+      "to": "Спасибо, {{args}}!"
+    },
+    {
+      "type": "command_args",
+      "from": ".lower",
+      "to": "{{args}}",
+      "format": "lowercase"
+    },
+    {
+      "type": "command_args",
+      "from": ".upper",
+      "to": "{{args}}",
+      "format": "uppercase"
+    },
+    {
+      "type": "command_args",
+      "from": ".tidy",
+      "to": "{{args}}",
+      "format": "spaces"
+    }
+  ]
+}

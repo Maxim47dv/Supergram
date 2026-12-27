@@ -130,8 +130,17 @@ final class SupergramPhrases {
     }
 
     private void options(int index) {
+        String phrase = book.entries().get(index);
+        org.telegram.messenger.SupergramTemplate template = new org.telegram.messenger.SupergramTemplate(phrase);
+        String[] actions = composer != null && template.isTemplate()
+                ? new String[] {"Изменить", "Поднять наверх", "Удалить", "Заполнить шаблон"}
+                : new String[] {"Изменить", "Поднять наверх", "Удалить"};
         parent.showDialog(new AlertDialog.Builder(parent.getContext()).setTitle("Фраза")
-                .setItems(new String[] {"Изменить", "Поднять наверх", "Удалить"}, (dialog, option) -> {
+                .setItems(actions, (dialog, option) -> {
+                    if (option == 3) {
+                        SupergramTemplateDialog.show(parent, composer, template);
+                        return;
+                    }
                     if (option == 0) {
                         edit(index);
                     } else if (option == 1) {

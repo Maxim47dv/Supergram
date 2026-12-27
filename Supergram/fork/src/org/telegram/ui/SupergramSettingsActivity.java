@@ -18,7 +18,7 @@ import android.widget.ImageView;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.inputmethod.EditorInfo;
-import java.util.Locale;
+import org.telegram.messenger.SupergramSettingsSearch;
 import org.telegram.messenger.AndroidUtilities;
 import android.widget.TextView;
 
@@ -27,6 +27,8 @@ import org.json.JSONObject;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.SupergramExtras;
+import org.telegram.messenger.SupergramMediaGuard;
+import org.telegram.messenger.SupergramMediaPolicy;
 import org.telegram.messenger.SupergramPlugins;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -59,6 +61,7 @@ public final class SupergramSettingsActivity extends BaseFragment {
     private int tab, renderingTab;
     private String exporting;
     private String query = "", sectionTitle = "";
+    private SupergramSettingsSearch matcher = new SupergramSettingsSearch("");
     private int matches;
     private TextView heading;
 
@@ -89,7 +92,7 @@ public final class SupergramSettingsActivity extends BaseFragment {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setLetterSpacing(-0.025f);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView version = label("0.18", 13, SupergramViews.muted(), true);
+        TextView version = label("0.19", 13, SupergramViews.muted(), true);
         version.setPadding(dp(10), dp(5), dp(10), dp(5));
         version.setBackground(tile(14, alpha(foreground(), 16)));
         header.addView(version);
@@ -142,7 +145,8 @@ public final class SupergramSettingsActivity extends BaseFragment {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override public void afterTextChanged(Editable s) {
-                query = normalize(s.toString().trim());
+                query = s.toString().trim();
+                matcher = new SupergramSettingsSearch(query);
                 scroll.scrollTo(0, 0);
                 render();
             }
@@ -155,10 +159,6 @@ public final class SupergramSettingsActivity extends BaseFragment {
         search.setText("");
         search.clearFocus();
         AndroidUtilities.hideKeyboard(search);
-    }
-
-    private static String normalize(String text) {
-        return text.toLowerCase(Locale.ROOT).replace('ё', 'е');
     }
 
     private LinearLayout column() { return SupergramViews.column(getContext()); }
@@ -211,13 +211,10 @@ public final class SupergramSettingsActivity extends BaseFragment {
 
     private boolean matches(String title, String detail) {
         if (query.isEmpty()) return true;
-        String combined = normalize(TABS[renderingTab] + " " + sectionTitle + " " + title + " " + (detail == null ? "" : detail));
+        String combined = TABS[renderingTab] + " " + sectionTitle + " " + title + " " + (detail == null ? "" : detail);
         if (sectionTitle.equals("Остров чата")) combined += " закладки сохраненное сохраненные задачи";
         if (title.equals("Стиль iOS")) combined += " айфон iphone";
-        for (String word : query.split("\\s+")) {
-            if (!combined.contains(word)) return false;
-        }
-        return true;
+        return matcher.matches(combined);
     }
 
     private void section(String title) {
@@ -487,6 +484,16 @@ public final class SupergramSettingsActivity extends BaseFragment {
         section("Интерфейс");
         toggle(R.drawable.msg_photo_blur, BLUE, "Анимации", "Переходы между экранами и элементами",
                 SharedConfig::animationsEnabled, value -> SupergramExtras.toggleAnimations());
+        section("Умная автозагрузка");
+        mediaGuard(R.drawable.msg_download, BLUE, "Экономить трафик", "Не начинать автозагрузку в сетях, которые Android считает платными или лимитными", SupergramMediaPolicy.METERED);
+        mediaGuard(R.drawable.msg_video, GREEN, "Беречь заряд", "Не начинать автозагрузку в режиме энергосбережения Android", SupergramMediaPolicy.POWER_SAVE);
+        mediaGuard(R.drawable.msg_folders, TEAL, "Беречь место", "Не начинать автозагрузку, когда Android сообщает о нехватке места", SupergramMediaPolicy.STORAGE_LOW);
+        note("Правила действуют на этом устройстве. Уже начатые загрузки не прерываются, а нужный файл можно скачать вручную.");
+    }
+
+    private void mediaGuard(int icon, int color, String title, String detail, int flag) {
+        toggle(icon, color, title, detail, () -> SupergramMediaGuard.isEnabled(flag),
+                value -> SupergramMediaGuard.setEnabled(flag, value));
     }
 
     private void plugins() {

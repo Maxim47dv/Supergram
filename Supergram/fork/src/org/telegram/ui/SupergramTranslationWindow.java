@@ -20,6 +20,7 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.SupergramExtras;
 import org.telegram.messenger.SupergramOfflineTranslator;
+import org.telegram.messenger.SupergramTranslationSession;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.ChatActivityEnterView;
@@ -54,6 +55,8 @@ public final class SupergramTranslationWindow implements NotificationCenter.Noti
     private boolean closed, listening, busy;
     private int generation;
     private String target;
+    private final SupergramTranslationSession session = new SupergramTranslationSession();
+    private SupergramTranslationSession.Request<SupergramOfflineTranslator.Callback> activeRequest;
 
     private static final class Job {
         final String text;
@@ -250,27 +253,35 @@ public final class SupergramTranslationWindow implements NotificationCenter.Noti
         busy = true;
         Job job = queue.removeFirst();
         int request = generation;
-        SupergramOfflineTranslator.translate(job.text, target, SupergramExtras.option("wifi_only", true),
-                new SupergramOfflineTranslator.Callback() {
-                    @Override public void success(String result) { complete(result, true); }
-                    @Override public void failure(String error) { complete(error, false); }
-                    private void complete(String result, boolean success) {
-                        AndroidUtilities.runOnUIThread(() -> {
-                            if (closed || request != generation) return;
-                            job.output.setText(result);
-                            busy = false;
-                            if (history == null) {
-                                action.setEnabled(true);
-                                action.setText("Повторить");
-                                status.setText(success ? "Перевод на устройстве" : "Не удалось перевести");
-                                if (success && draft != null) offerReplacement(result);
-                            } else if (listening) {
-                                status.setText("Автоперевод включён · " + seen.size() + " из " + MAX_ROWS);
-                            }
-                            next();
-                        });
+        SupergramOfflineTranslator.Callback callback = new SupergramOfflineTranslator.Callback() {
+            @Override public void success(String result) { complete(result, true); }
+            @Override public void failure(String error) { complete(error, false); }
+            private void complete(String result, boolean success) {
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (closed || request != generation) return;
+                    activeRequest = null;
+                    if (success) session.remember(job.text, result);
+                    job.output.setText(result);
+                    busy = false;
+                    if (history == null) {
+                        action.setEnabled(true);
+                        action.setText("Повторить");
+                        status.setText(success ? "Перевод на устройстве" : "Не удалось перевести");
+                        if (success && draft != null) offerReplacement(result);
+                    } else if (listening) {
+                        status.setText("Автоперевод включён · " + seen.size() + " из " + MAX_ROWS);
                     }
+                    next();
                 });
+            }
+        };
+        String cached = session.find(job.text);
+        if (cached != null) {
+            callback.success(cached);
+            return;
+        }
+        activeRequest = new SupergramTranslationSession.Request<>(callback);
+        SupergramOfflineTranslator.translate(job.text, target, SupergramExtras.option("wifi_only", true), activeRequest);
     }
 
     private void offerReplacement(String result) {
@@ -308,6 +319,11 @@ public final class SupergramTranslationWindow implements NotificationCenter.Noti
 
     private void stop() {
         unsubscribe();
+        if (activeRequest != null) {
+            activeRequest.cancel();
+            activeRequest = null;
+        }
+        session.clear();
         generation++;
         busy = false;
         queue.clear();

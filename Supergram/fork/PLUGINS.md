@@ -9,3 +9,25 @@ Existing .sgplugin text rules remain separate. Their switch does not control Pyt
 Source and GPL-2.0 provenance for the compatibility engine are in vendor/zastogram/PROVENANCE.txt and LICENSE. No unrelated ZaStoGram application or network features are included.
 
 Host Python SDK tests cover the loader, imports by plugin id, structured settings, text formatting and requirements. Android compilation checks the Java API integration. Host tests do not verify ARM64 method hooks or third-party plugins on a physical phone.
+
+### Local text commands (Supergram 0.19)
+
+Use the existing Supergram settings → text plugins. Enable the text plugin engine and the
+optional **Текстовые команды** data plugin. Both controls remain off by default for new
+installs. It edits only outgoing plain text already eligible for the text-rule engine;
+it does not transmit anything to another service. Examples:
+
+| Type | Text sent |
+|---|---|
+| `.task Купить молоко` | ☐ Купить молоко |
+| `.meet Проект` | Встреча: Проект |
+| `.thanks Саша` | Спасибо, Саша! |
+| `.lower ПРИВЕТ` | привет |
+| `.upper привет` | ПРИВЕТ |
+| `.tidy два   слова` | два слова (line breaks are retained) |
+
+The command must start at the beginning of the message, followed by whitespace and
+non-empty arguments. Existing `command` rules still match a whole message exactly.
+Custom `command_args` templates contain literal `{{args}}`; no code or regular
+expressions are evaluated. Optional formats: `plain`, `uppercase`, `lowercase`,
+`spaces`. See `plugins/text-commands.sgplugin` for a complete importable example.
