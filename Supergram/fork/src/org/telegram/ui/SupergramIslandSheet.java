@@ -17,6 +17,8 @@ import android.widget.TextView;
 
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SupergramExperimentOrder;
+import org.telegram.messenger.SupergramSecretExperiments;
 import org.telegram.messenger.SupergramIslandBook;
 import org.telegram.messenger.SupergramIslandBook.Entry;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -130,7 +132,8 @@ final class SupergramIslandSheet {
                     scroll.scrollTo(0, 0);
                 });
         list.removeAllViews();
-        for (Entry entry : book.all()) {
+        boolean todoFirst = filter == 0 && SupergramSecretExperiments.isEnabled(SupergramSecretExperiments.TODO_FIRST);
+        for (Entry entry : SupergramExperimentOrder.islandRows(book.all(), todoFirst)) {
             if (filter != 0 && entry.state != filter) continue;
             addRow(entry);
         }

@@ -1,8 +1,19 @@
-# Supergram 0.19
+# Supergram 0.20
 
 Неофициальный клиент Telegram для Android 7.0+ ARM64.
 
-[Скачать APK для ARM64](https://github.com/Maxim47dv/Supergram/releases/download/v0.19/Supergram-0.19-arm64.apk) · [Все версии](https://github.com/Maxim47dv/Supergram/releases)
+[Скачать APK для ARM64](https://github.com/Maxim47dv/Supergram/releases/download/v0.20/Supergram-0.20-arm64.apk) · [Все версии](https://github.com/Maxim47dv/Supergram/releases)
+
+## Что нового в 0.20: Supergram Lab
+
+Секретное меню без новых видимых кнопок и без редизайна. В списке чатов **нажмите шестерёнку 10 раз быстро подряд** (между нажатиями до 350 мс). Обычное нажатие по-прежнему открывает настройки после короткой паузы распознавания жеста; удержание шестерёнки по-прежнему скрывает текст чатов. Альтернатива: откройте настройки Supergram и 10 раз нажмите заголовок «Настройки» (до 850 мс между нажатиями).
+
+- **Эксперименты:** незавершённые дела первыми на Острове и алфавитный список быстрых фраз в чате. По умолчанию выключены, порядок сохранённых данных не изменяется.
+- **Диагностика подключения:** тип сети, статус интернета по данным Android, лимитность, VPN, состояние Telegram и переключатель прокси. Снимок локальный; можно обновить и скопировать вручную. Не проверяет доступность Telegram внешними запросами.
+- **Инструменты разработчика:** отчёт о версии и сборке, Android API, архитектуре, памяти Java и четыре локальные самопроверки без переписки или аккаунтов. Отчёт не отправляется автоматически.
+- **Пасхалки:** «Зажги созвездие» с подсказками и «Облачный прогноз» — всё работает офлайн.
+
+[Предыдущая версия 0.19](https://github.com/Maxim47dv/Supergram/releases/tag/v0.19) остаётся доступной.
 
 ## Что нового в 0.19
 
@@ -32,7 +43,7 @@
 
 ## iOS-inspired interface (0.16)
 
-Android ARM64 preview, AfatDebug. The workflow compares the signing certificate with 0.18 and verifies the package and ABI before publishing. The debug signing key is shared upstream and cannot establish publisher identity.
+Android ARM64 preview, AfatDebug. The workflow compares the signing certificate with 0.19 and verifies the package and ABI before publishing. The debug signing key is shared upstream and cannot establish publisher identity.
 
 - Full-width push and pop transitions with a lighter edge-swipe threshold. Custom transitions, scroll guards and predictive back stay with the host.
 - Adaptive tab labels, unread indicators, search controls, profile headers, contact and call rows, grouped settings and system font scaling in alerts.

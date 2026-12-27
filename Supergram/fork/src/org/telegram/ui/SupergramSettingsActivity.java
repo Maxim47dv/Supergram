@@ -19,6 +19,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.inputmethod.EditorInfo;
 import org.telegram.messenger.SupergramSettingsSearch;
+import org.telegram.messenger.SupergramTapGate;
 import org.telegram.messenger.AndroidUtilities;
 import android.widget.TextView;
 
@@ -65,7 +66,15 @@ public final class SupergramSettingsActivity extends BaseFragment {
     private int matches;
     private TextView heading;
 
+    private final SupergramTapGate secretHeaderTaps = new SupergramTapGate(SupergramTapGate.HEADER_GAP_MS);
+
+    @Override public void onPause() {
+        secretHeaderTaps.reset();
+        super.onPause();
+    }
+
     @Override public View createView(Context context) {
+        secretHeaderTaps.reset();
         actionBar.setTitle("Supergram");
         actionBar.setBackButtonDrawable(new SupergramViews.Chevron());
         actionBar.setCastShadows(false);
@@ -92,11 +101,15 @@ public final class SupergramSettingsActivity extends BaseFragment {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setLetterSpacing(-0.025f);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView version = label("0.19", 13, SupergramViews.muted(), true);
+        TextView version = label("0.20", 13, SupergramViews.muted(), true);
         version.setPadding(dp(10), dp(5), dp(10), dp(5));
         version.setBackground(tile(14, alpha(foreground(), 16)));
         header.addView(version);
         header.setPadding(dp(2), dp(9), dp(2), dp(11));
+        header.setOnClickListener(v -> {
+            if (secretHeaderTaps.tap(android.os.SystemClock.uptimeMillis()) && !isPaused() && isLastFragment())
+                presentFragment(new SupergramSecretMenuActivity());
+        });
         root.addView(header);
         LinearLayout field = new LinearLayout(context);
         field.setBackground(SupergramIos.enabled()

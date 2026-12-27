@@ -47,7 +47,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y nasm ninja-build
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
-      - name: Configure Supergram 0.19
+      - name: Configure Supergram 0.20
         env:
           SUPERGRAM_API_ID: ${{ secrets.SUPERGRAM_API_ID }}
           SUPERGRAM_API_HASH: ${{ secrets.SUPERGRAM_API_HASH }}
@@ -91,7 +91,7 @@ jobs:
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee current.txt
           "$tools/aapt" dump badging "$apk" > badging.txt
           grep -E "^(package:|native-code:|sdkVersion:|targetSdkVersion:)" badging.txt
-          grep -Eq "^package: name='org.supergram.app' versionCode='73039' versionName='[^']*-Supergram-0.19'" badging.txt
+          grep -Eq "^package: name='org.supergram.app' versionCode='73049' versionName='[^']*-Supergram-0.20'" badging.txt
           python3 - "$apk" <<'PY'
           import sys, zipfile
           with zipfile.ZipFile(sys.argv[1]) as apk:
@@ -113,8 +113,8 @@ jobs:
                   raise SystemExit(f'Supergram wordmark not present in compiled resource: {name}')
           print('All three compiled Supergram wordmarks verified')
           PY
-          curl --retry 3 -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.18/Supergram-0.18-arm64.apk" -o previous.apk
-          echo "a3fd9c33fcff13357051ab1998812a90c79cb9399736508cff04885b144d2d62  previous.apk" | sha256sum -c -
+          curl --retry 3 -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.19/Supergram-0.19-arm64.apk" -o previous.apk
+          echo "305da85eb6c267238eed1cdb862b5d840c1d51961b1488ed55e8204f3333abac  previous.apk" | sha256sum -c -
           "$tools/apksigner" verify --print-certs previous.apk > previous.txt
           # A no-redesign feature update must not silently add Android permissions.
           "$tools/aapt" dump permissions previous.apk | grep '^uses-permission' | LC_ALL=C sort -u > previous.permissions
@@ -131,7 +131,7 @@ jobs:
           sha256sum "$apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: Supergram-0.19-iOS-Android-arm64
+          name: Supergram-0.20-iOS-Android-arm64
           path: Telegram/TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
           if-no-files-found: error
           retention-days: 7
@@ -145,9 +145,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Supergram-0.19-iOS-Android-arm64
+          name: Supergram-0.20-iOS-Android-arm64
           path: release
-      - name: Publish verified 0.19 Android APK
+      - name: Publish verified 0.20 Android APK
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -155,9 +155,9 @@ jobs:
           set -euo pipefail
           mapfile -t apks < <(find release -type f -name '*.apk')
           test "${#apks[@]}" -eq 1
-          cp "${apks[0]}" Supergram-0.19-arm64.apk
-          if gh release view v0.19 >/dev/null 2>&1; then
-            echo "v0.19 already published; not overwriting its artifact"
+          cp "${apks[0]}" Supergram-0.20-arm64.apk
+          if gh release view v0.20 >/dev/null 2>&1; then
+            echo "v0.20 already published; not overwriting its artifact"
           else
-            gh release create v0.19 Supergram-0.19-arm64.apk --target "$GITHUB_SHA" --title "Supergram 0.19 - Android ARM64 preview" --notes "Android ARM64 test build (AfatDebug, debug signature). Feature update: transliteration and keyboard-layout settings search, quick-reply templates with preview, six opt-in text commands, adaptive media auto-download guards, session-local translation cache and faster Island marker lookup. Existing navigation, visual style and app identity are retained. The CI checks the 0.18 artwork and visual styling sources against their original hashes and rejects newly requested Android permissions. The APK signing certificate is checked against 0.18. This is not a production build."
+            gh release create v0.20 Supergram-0.20-arm64.apk --target "$GITHUB_SHA" --title "Supergram 0.20 - Android ARM64 preview" --notes "Android ARM64 preview (AfatDebug, upstream debug signing key). Adds Supergram Lab: ten quick taps on the chat-list gear or Settings heading open experimental task and phrase ordering, local network diagnostics, build information and self-checks, plus two offline Easter eggs. The standard visual style is retained. The build checks original visual assets, rejects new Android permissions and verifies signing continuity with v0.19. Not a production build."
           fi

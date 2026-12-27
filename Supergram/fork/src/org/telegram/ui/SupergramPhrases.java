@@ -16,6 +16,8 @@ import android.widget.Toast;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SupergramPhraseBook;
+import org.telegram.messenger.SupergramExperimentOrder;
+import org.telegram.messenger.SupergramSecretExperiments;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -86,14 +88,17 @@ final class SupergramPhrases {
             empty.setPadding(dp(6), dp(12), dp(6), dp(12));
             items.addView(empty);
         }
-        for (int i = 0; i < book.entries().size(); i++) {
-            int index = i;
+        java.util.List<String> phrases = book.entries();
+        boolean alphabetic = composer != null && SupergramSecretExperiments.isEnabled(SupergramSecretExperiments.ALPHABETIC_PHRASES);
+        java.util.List<Integer> indexes = SupergramExperimentOrder.phraseIndexes(phrases, alphabetic);
+        for (int i = 0; i < indexes.size(); i++) {
+            int index = indexes.get(i);
             LinearLayout row = new LinearLayout(context);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setMinimumHeight(dp(52));
             row.setBackground(SupergramGlass.tile(16, SupergramGlass.alpha(SupergramGlass.accent(), 18)));
             TextView label = new TextView(context);
-            label.setText(book.entries().get(i));
+            label.setText(phrases.get(index));
             label.setTextSize(16);
             label.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
             label.setMaxLines(3);
@@ -132,9 +137,11 @@ final class SupergramPhrases {
     private void options(int index) {
         String phrase = book.entries().get(index);
         org.telegram.messenger.SupergramTemplate template = new org.telegram.messenger.SupergramTemplate(phrase);
+        String moveLabel = composer != null && SupergramSecretExperiments.isEnabled(SupergramSecretExperiments.ALPHABETIC_PHRASES)
+                ? "Поднять в исходном списке" : "Поднять наверх";
         String[] actions = composer != null && template.isTemplate()
-                ? new String[] {"Изменить", "Поднять наверх", "Удалить", "Заполнить шаблон"}
-                : new String[] {"Изменить", "Поднять наверх", "Удалить"};
+                ? new String[] {"Изменить", moveLabel, "Удалить", "Заполнить шаблон"}
+                : new String[] {"Изменить", moveLabel, "Удалить"};
         parent.showDialog(new AlertDialog.Builder(parent.getContext()).setTitle("Фраза")
                 .setItems(actions, (dialog, option) -> {
                     if (option == 3) {
