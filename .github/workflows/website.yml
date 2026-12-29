@@ -30,12 +30,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'release' && 'refs/heads/main' || github.ref }}
+          ref: ${{ github.event_name == 'release' && 'refs/heads/main' || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Check code and workflow boundaries
+        run: node site/guard.mjs
       - name: Check release selection and failure cases
         run: node site/test-release.mjs
       - name: Generate the static site
@@ -60,8 +62,6 @@ jobs:
           npm audit --audit-level=high
           ./node_modules/.bin/playwright install --with-deps firefox webkit
       - name: Browser checks and Lighthouse
-        env:
-          PREVIEW: "1"
         run: |
           mkdir -p qa
           python3 -m http.server 8080 --bind 127.0.0.1 --directory public > /dev/null 2>&1 &

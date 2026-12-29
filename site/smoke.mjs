@@ -25,8 +25,7 @@ async function smoke(){
           if(channel==='chrome'&&lang==='ru'){
             for(const width of [1440,390]){
               await p.setViewportSize({width,height:width>400?960:1140})
-              const data=await p.screenshot({path:`qa/${width}.jpg`,type:'jpeg',quality:72})
-              if(process.env.PREVIEW==='1')for(const s of data.toString('base64').match(/.{1,3500}/g))console.log(`SG${width}=${s}`)
+              await p.screenshot({path:`qa/${width}.jpg`,type:'jpeg',quality:72})
             }
           }
           await p.setViewportSize({width:390,height:844})
@@ -39,8 +38,7 @@ async function smoke(){
           assert.equal(await p.locator('html').getAttribute('data-theme'),'dark')
           if(channel==='chrome'&&lang==='en'){
             await p.setViewportSize({width:1280,height:940})
-            const frame=await p.screenshot({path:'qa/en-dark.jpg',type:'jpeg',quality:72})
-            if(process.env.PREVIEW==='1')for(const s of frame.toString('base64').match(/.{1,3500}/g))console.log('SGdark='+s)
+            await p.screenshot({path:'qa/en-dark.jpg',type:'jpeg',quality:72})
           }
           assert.equal(await p.locator('.apk').count(),2)
           const href=await p.locator('.apk').first().getAttribute('href')
