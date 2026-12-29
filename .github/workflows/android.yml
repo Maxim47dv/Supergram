@@ -34,7 +34,7 @@ jobs:
           python Supergram/fork/vendor/zastogram/Tools/check_plugin_sdk_runtime.py
           python Supergram/fork/vendor/zastogram/Tools/check_plugin_structured_settings.py
           python Supergram/fork/vendor/zastogram/Tools/check_plugin_runtime_requirements.py
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
