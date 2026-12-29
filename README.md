@@ -1,8 +1,14 @@
-# Supergram 0.20
+# Supergram для Android
 
-Неофициальный клиент Telegram для Android 7.0+ ARM64.
+Независимый неофициальный клиент Telegram для Android 7.0+ (ARM64). Проект не связан с командой Telegram. В Supergram есть Остров чата для личных дел и меток, перевод черновиков, оформление в стиле iOS и Python-плагины.
 
-[Скачать APK для ARM64](https://github.com/Maxim47dv/Supergram/releases/download/v0.20/Supergram-0.20-arm64.apk) · [Все версии](https://github.com/Maxim47dv/Supergram/releases)
+**Тестовая версия.** В 0.20 используется общий ключ отладки AfatDebug. Он не подтверждает личность издателя. Сверяйте SHA-256 с данными релиза перед установкой.
+
+[Последний релиз и APK](https://github.com/Maxim47dv/Supergram/releases/latest) · [Все версии](https://github.com/Maxim47dv/Supergram/releases) · [Плагины](Supergram/fork/PLUGINS.md) · [Безопасность](SECURITY.md)
+
+[Сайт проекта](https://maxim47dv.github.io/Supergram/) · [English](https://maxim47dv.github.io/Supergram/en/) — адреса станут доступны после включения GitHub Pages. [Как устроен сайт](site/README.md).
+
+Supergram is an unofficial open source Telegram client for Android 7.0+ ARM64, independent of the Telegram team. Save personal bookmarks and tasks in each chat, translate drafts or add Python plugins. Version 0.20 is a preview with a shared debug key that cannot establish publisher identity.
 
 ## Что нового в 0.20: Supergram Lab
 
