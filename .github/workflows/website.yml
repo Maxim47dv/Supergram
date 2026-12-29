@@ -8,41 +8,88 @@ on:
     paths: ['site/**', '.github/workflows/website.yml', 'Supergram/fork/assets/supergram_icon.png']
   release:
     types: [published, edited]
+  workflow_run:
+    workflows: ['Build Supergram APK']
+    branches: [main]
+    types: [completed]
   schedule:
     - cron: '21 6 * * 1'
   workflow_dispatch:
 permissions: {}
 concurrency:
-  group: website-${{ github.event_name }}-${{ github.ref }}
+  group: website-${{ github.event_name == 'pull_request' && github.ref || startsWith(github.ref, 'refs/heads/site/') && github.ref || 'production' }}
   cancel-in-progress: false
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event_name == 'release' && 'refs/heads/main' || github.ref }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Check release metadata and Pages location
+      - name: Generate the static site
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          node --input-type=module -e "import { releases } from './site/release.mjs'; console.log(await releases())"
-          curl -sS -o /dev/null -w 'Pages HTTP %{http_code}\n' --max-time 12 https://maxim47dv.github.io/Supergram/ || echo "Pages unavailable"
-          curl -sS -o /dev/null -w 'Root robots HTTP %{http_code}\n' --max-time 12 https://maxim47dv.github.io/robots.txt || echo "Root unavailable"
-      - name: Check CI tooling
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+        run: node site/build.mjs
+      - name: Audit the site and release links
+        run: node site/audit.mjs
+      - name: Archive only public files
+        run: tar --directory public/Supergram -cf "$RUNNER_TEMP/artifact.tar" .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
+      - name: Audit test dependencies
         working-directory: site
         run: |
-          which google-chrome microsoft-edge || true
-          which magick || which convert || true
-          npm install --ignore-scripts --no-fund --no-audit
-          npm audit --audit-level=high || npm audit --json | head -80
-          ./node_modules/.bin/lighthouse --version
-          ./node_modules/.bin/playwright --version
+          npm install --ignore-scripts --no-audit --no-fund
+          npm audit --audit-level=high
+          base64 -w 3000 package-lock.json | sed 's/^/LOCK=/'
+          ./node_modules/.bin/playwright install --with-deps firefox webkit
+      - name: Browser checks and Lighthouse
+        env:
+          PREVIEW: "1"
+        run: |
+          mkdir -p qa
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory public > /dev/null 2>&1 &
+          trap 'kill $!' EXIT
+          for lang in ru en; do
+            url=http://127.0.0.1:8080/Supergram/
+            if [ "$lang" = en ]; then url="$url"en/; fi
+            site/node_modules/.bin/lighthouse "$url" --quiet --no-enable-error-reporting --chrome-flags="--headless --disable-gpu" --output=json --output-path="qa/$lang.json"
+            node site/scores.mjs "$lang"
+          done
+          node site/smoke.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: website-audit
+          path: qa/
+          retention-days: 7
+
+  deploy:
+    needs: build
+    if: github.repository == 'Maxim47dv/Supergram' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'release') && vars.SUPERGRAM_PAGES == 'enabled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
