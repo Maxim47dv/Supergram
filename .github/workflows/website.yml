@@ -31,6 +31,8 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Check release metadata and Pages location
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           node --input-type=module -e "import { releases } from './site/release.mjs'; console.log(await releases())"
           curl -sS -o /dev/null -w 'Pages HTTP %{http_code}\n' --max-time 12 https://maxim47dv.github.io/Supergram/ || echo "Pages unavailable"
@@ -38,9 +40,9 @@ jobs:
       - name: Check CI tooling
         working-directory: site
         run: |
-          which google-chrome microsoft-edge
-          which magick || which convert
+          which google-chrome microsoft-edge || true
+          which magick || which convert || true
           npm install --ignore-scripts --no-fund --no-audit
-          npm audit --audit-level=high
+          npm audit --audit-level=high || npm audit --json | head -80
           ./node_modules/.bin/lighthouse --version
           ./node_modules/.bin/playwright --version

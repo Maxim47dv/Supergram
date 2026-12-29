@@ -1,7 +1,7 @@
 export async function releases() {
   const api='https://api.github.com/repos/Maxim47dv/Supergram/releases'
   async function get(suffix){
-    const res=await fetch(api+suffix,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/vnd.github+json'}})
+    const res=await fetch(api+suffix,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{...(process.env.GH_TOKEN?{Authorization:`Bearer ${process.env.GH_TOKEN}`}:{ }),Accept:'application/vnd.github+json'}})
     if(!res.ok) throw Error(`GitHub Releases ${res.status}`)
     return res.json()
   }
