@@ -51,8 +51,8 @@ figcaption{margin-top:22px;font-size:12px;padding:3px 11px;background:var(--glas
 .stage{position:relative;width:302px;height:600px}
 .float{position:absolute;border-radius:22px;gap:12px;padding:13px 18px 13px 13px;font-size:16px;line-height:1.32;font-weight:670;letter-spacing:-.4px;box-shadow:inset 0 1px 2px var(--edge),0 18px 42px -10px #1628683f;white-space:nowrap;background:var(--card)}
 .float small{display:block;font-size:13px;color:var(--sub);font-weight:500;letter-spacing:0;margin-top:3px}
-.left{left:-103px;top:451px}
-.right{right:-95px;top:86px}
+.left{left:-103px;top:452px}
+.right{right:-95px;top:78px}
 .ic{border-radius:16px;width:53px;height:53px;color:white;background:linear-gradient(150deg,#409fff,#005ad9);box-shadow:inset 0 1px 2px #ffffff80,0 5px 12px #1a336215}
 .float .ic{width:41px;height:41px;border-radius:13px}
 .plugins,.language{background:linear-gradient(155deg,#ae7cff,#6439e5)}
@@ -68,13 +68,13 @@ figcaption{margin-top:22px;font-size:12px;padding:3px 11px;background:var(--glas
 .person small{display:block;color:#1873d9;font-size:11px;font-weight:500}
 .person b,.composer b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%}
 .person b{color:white;background:linear-gradient(140deg,#ed9aa8,#9675e9);box-shadow:inset 0 1px 2px #fff8}
-.dialogue{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:15px 11px}
+.dialogue{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:13px 11px}
 .dialogue>span{align-self:center;background:#405c8a83;color:white;padding:3px 10px;border-radius:18px;font-size:11px;font-weight:600;margin-bottom:3px}
 .bubble,.postcard{max-width:87%;border-radius:17px 17px 17px 5px;padding:9px 11px;background:#fffffff5;box-shadow:0 2px 5px #3257830d}
 .bubble small{float:right;margin:5px 0 -2px 9px;font-size:10px;color:#637088}
 .mine{align-self:flex-end;background:linear-gradient(120deg,#2589f7,#176ae5);color:white;border-radius:17px 17px 5px 17px}
 .mine small{color:#e2f1ff}
-.postcard{width:213px;padding:3px}
+.postcard{width:204px;padding:3px}
 .postcard svg{width:100%;border-radius:14px 14px 14px 4px}
 .composer{position:absolute;bottom:21px;left:11px;right:11px;gap:7px;color:#1b65b9}
 .composer b,.composer span{background:#ffffffad;border:1px solid #ffffffbe;font-size:22px;font-weight:400}

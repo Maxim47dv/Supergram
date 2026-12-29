@@ -54,7 +54,7 @@ ${slug?'':`<link rel="preload" href="${root}wave.svg" as="image" fetchpriority="
 <a class="skip" href="#content">${t('К содержанию','Skip to content')}</a>
 <header class="wrap glass">${link(path(),logo,'brand')}
 <nav id="nav">${short('features',features)}${link(path('updates'),updates)}${link(path('docs'),guide)}${short('faq','FAQ')}</nav>
-<div class="tools"><a class="lang" aria-label="${t('English','Русский')}" hreflang="${t('en','ru')}" lang="${t('en','ru')}" href="${other}">${t('EN','RU')}</a>
+<div class="tools"><a class="lang" aria-label="${t('EN · English','RU · Русский')}" hreflang="${t('en','ru')}" lang="${t('en','ru')}" href="${other}">${t('EN','RU')}</a>
 <button id="theme" aria-label="${t('Тёмная тема','Dark theme')}" aria-pressed="false" hidden>${icon('moon',20)}${icon('sun',20)}</button>
 <button id="menu" aria-label="${t('Меню','Menu')}" aria-controls="nav" aria-expanded="false" hidden>${icon('menu')}</button>
 ${link(path()+'#download',t('Скачать','Download'),'smallbtn')}</div></header>
