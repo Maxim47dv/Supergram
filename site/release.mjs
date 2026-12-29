@@ -18,7 +18,7 @@ export async function releases() {
 
 export function parseReleases(latest,history){
   const origin='https://github.com/Maxim47dv/Supergram/releases'
-  const valid=tag=>/^v\d{1,4}(?:\.\d{1,5}){1,3}$/.test(tag)
+  const valid=tag=>typeof tag==='string'&&/^v\d{1,4}(?:\.\d{1,5}){1,3}$/.test(tag)
   const tag=latest.tag_name
   if(!valid(tag)||latest.draft||latest.prerelease) throw Error('Review new release format')
   const version=tag.slice(1)
@@ -28,7 +28,7 @@ export function parseReleases(latest,history){
   const apk=assets[0]
   if(assets.length!==1||apk.state!=='uploaded'||apk.browser_download_url!==url||
      !Number.isSafeInteger(apk.size)||apk.size<=0||apk.size>256*1024*1024||
-     !/^sha256:[a-f0-9]{64}$/.test(apk.digest)) throw Error('Missing or unexpected ARM64 asset')
+     typeof apk.digest!=='string'||!/^sha256:[a-f0-9]{64}$/.test(apk.digest)) throw Error('Missing or unexpected ARM64 asset')
   const hash=apk.digest.slice(7)
   if(tag==='v0.20'&&hash!=='f92e5c755fa9a2d89824c6cc60330d7095cf6cdb42c9f637443686862213c753') throw Error('v0.20 asset changed')
   let total=0

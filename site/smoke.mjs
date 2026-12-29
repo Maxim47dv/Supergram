@@ -16,7 +16,7 @@ async function smoke(){
           await p.goto(base+slug)
           assert.equal(await p.locator('html').getAttribute('lang'),lang)
           assert(await p.locator('h1').isVisible())
-          for(const width of [320,390,768,820,1024,1440]){
+          for(const width of [320,390,768,781,820,961,1024,1440]){
             await p.setViewportSize({width,height:900})
             const extent=await p.evaluate(()=>document.documentElement.scrollWidth)
             assert(extent<=width+1,`${channel||engine.name()} ${lang} ${slug} overflow ${extent} at ${width}`)
@@ -37,6 +37,11 @@ async function smoke(){
           await p.locator('#theme').click()
           await p.reload()
           assert.equal(await p.locator('html').getAttribute('data-theme'),'dark')
+          if(channel==='chrome'&&lang==='en'){
+            await p.setViewportSize({width:1280,height:940})
+            const frame=await p.screenshot({path:'qa/en-dark.jpg',type:'jpeg',quality:72})
+            if(process.env.PREVIEW==='1')for(const s of frame.toString('base64').match(/.{1,3500}/g))console.log('SGdark='+s)
+          }
           assert.equal(await p.locator('.apk').count(),2)
           const href=await p.locator('.apk').first().getAttribute('href')
           assert.match(href,/^https:\/\/github.com\/Maxim47dv\/Supergram\/releases\/download\/v[\d.]+\/Supergram-[\d.]+-arm64\.apk$/)
@@ -56,8 +61,13 @@ async function smoke(){
         }
         await p.close()
       }
+      const plain=await browser.newPage({javaScriptEnabled:false,viewport:{width:360,height:720}})
+      await plain.goto(root)
+      assert(await plain.locator('nav').isVisible())
+      assert(await plain.locator('.apk').first().isVisible())
+      await plain.close()
       assert.deepEqual(errors,[])
-      console.log('PASS',channel||engine.name(),browser.version(),'RU EN 320/390/768/820/1024/1440, interactions, SHA-256')
+      console.log('PASS',channel||engine.name(),browser.version(),'RU EN 320/390/768/781/820/961/1024/1440, interactions, SHA-256')
     }finally{await browser.close()}
   }
 }

@@ -36,6 +36,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Check release selection and failure cases
+        run: node site/test-release.mjs
       - name: Generate the static site
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,9 +56,8 @@ jobs:
       - name: Audit test dependencies
         working-directory: site
         run: |
-          npm install --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
           npm audit --audit-level=high
-          base64 -w 3000 package-lock.json | sed 's/^/LOCK=/'
           ./node_modules/.bin/playwright install --with-deps firefox webkit
       - name: Browser checks and Lighthouse
         env:

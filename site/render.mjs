@@ -48,12 +48,13 @@ ${['ru','en','x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${
 <script type="application/ld+json">${iso}</script>`}
 ${!slug&&verification?`<meta name="google-site-verification" content="${verification}">`:''}
 <link rel="icon" href="${root}mark.svg" type="image/svg+xml">
+${slug?'':`<link rel="preload" href="${root}wave.svg" as="image" fetchpriority="high">`}
 <link rel="stylesheet" href="${root}style.css"><script defer src="${root}app.js"></script></head>
 <body class="${slug?'inside':'home'}">
 <a class="skip" href="#content">${t('К содержанию','Skip to content')}</a>
 <header class="wrap glass">${link(path(),logo,'brand')}
 <nav id="nav">${short('features',features)}${link(path('updates'),updates)}${link(path('docs'),guide)}${short('faq','FAQ')}</nav>
-<div class="tools"><a class="lang" hreflang="${t('en','ru')}" lang="${t('en','ru')}" href="${other}">${t('EN','RU')}</a>
+<div class="tools"><a class="lang" aria-label="${t('English','Русский')}" hreflang="${t('en','ru')}" lang="${t('en','ru')}" href="${other}">${t('EN','RU')}</a>
 <button id="theme" aria-label="${t('Тёмная тема','Dark theme')}" aria-pressed="false" hidden>${icon('moon',20)}${icon('sun',20)}</button>
 <button id="menu" aria-label="${t('Меню','Menu')}" aria-controls="nav" aria-expanded="false" hidden>${icon('menu')}</button>
 ${link(path()+'#download',t('Скачать','Download'),'smallbtn')}</div></header>
@@ -67,7 +68,7 @@ ${link(path()+'#download',t('Скачать','Download'),'smallbtn')}</div></hea
       ${link(path('updates'),`<i></i>${t('Версия','Version')} ${r.version} <span></span> ${t('Что нового','What’s new')} ${icon('arrow',14)}`,'badge glass')}
       <h1>Supergram</h1>
       <p class="tag">${t('Telegram в стиле iOS<br>для Android.','Telegram with an iOS feel.<br>Built for Android.')}</p>
-      <p class="lead">${t('Сохраняйте важное прямо в чате, переводите сообщения и добавляйте свои функции с Python-плагинами.','Keep tasks in the chat where they started, translate messages and add your own tools with Python plugins.')}</p>
+      <p class="lead">${t('Отмечайте важное в чатах, переводите сообщения и подключайте Python‑плагины.','Keep tasks in the chat where they started, translate messages and add your own tools with Python plugins.')}</p>
       <div class="row">${cta}${git}</div>
       <p class="spec">Android 7.0+ <i>·</i> ARM64 <i>·</i> ${(r.bytes/1e6).toFixed(1).replace('.',t(',','.'))} ${t('МБ','MB')}</p>
       <p class="fine">${warn} ${short('download',t('Проверить APK','Check APK'))}</p>
