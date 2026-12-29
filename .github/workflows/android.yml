@@ -58,7 +58,7 @@ jobs:
         run: find Telegram/TMessagesProj/jni -type f -exec touch -d '2020-01-01 UTC' {} +
       - name: Restore native compilation cache
         id: native
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           key: supergram-native-7be672ea-ndk27-arm64-v1
           path: |
@@ -75,7 +75,7 @@ jobs:
         run: gradle --no-daemon --max-workers=2 :TMessagesProj:testDebugUnitTest --tests 'org.telegram.messenger.Supergram*Test'
       - name: Save native compilation cache
         if: always() && steps.native.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           key: supergram-native-7be672ea-ndk27-arm64-v1
           path: |
