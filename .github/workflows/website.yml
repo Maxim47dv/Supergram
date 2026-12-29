@@ -1,0 +1,46 @@
+name: Supergram website
+on:
+  push:
+    branches: [main, 'site/**']
+    paths: ['site/**', '.github/workflows/website.yml', 'Supergram/fork/assets/supergram_icon.png']
+  pull_request:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/website.yml', 'Supergram/fork/assets/supergram_icon.png']
+  release:
+    types: [published, edited]
+  schedule:
+    - cron: '21 6 * * 1'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: website-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check release metadata and Pages location
+        run: |
+          node --input-type=module -e "import { releases } from './site/release.mjs'; console.log(await releases())"
+          curl -sS -o /dev/null -w 'Pages HTTP %{http_code}\n' --max-time 12 https://maxim47dv.github.io/Supergram/ || echo "Pages unavailable"
+          curl -sS -o /dev/null -w 'Root robots HTTP %{http_code}\n' --max-time 12 https://maxim47dv.github.io/robots.txt || echo "Root unavailable"
+      - name: Check CI tooling
+        working-directory: site
+        run: |
+          which google-chrome microsoft-edge
+          which magick || which convert
+          npm install --ignore-scripts --no-fund --no-audit
+          npm audit --audit-level=high
+          ./node_modules/.bin/lighthouse --version
+          ./node_modules/.bin/playwright --version
