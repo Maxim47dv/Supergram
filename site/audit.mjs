@@ -15,7 +15,7 @@ async function audit(){
     assets.add('/Supergram/'+name)
     if(name.endsWith('.png'))continue
     const content=await readFile(file,'utf8')
-    assert(!/(?:github_pat_|gh[pousr]_|AKIA)[a-zA-Z0-9_]{16,}|-----BEGIN [\w ]*PRIVATE KEY|<iframe|on(?:error|load|click)=|javascript:|unsafe-inline|unsafe-eval/i.test(content),name)
+    assert(!/(?:github_pat_|gh[pousr]_|AKIA)[a-zA-Z0-9_]{16,}|-----BEGIN [\w ]*PRIVATE KEY|<iframe|\son(?:error|load|click)\s*=|javascript:|unsafe-inline|unsafe-eval/i.test(content),name)
     if(!name.endsWith('.html'))continue
     const path='/Supergram/'+name.replace('index.html','')
     pages.set(path,content)

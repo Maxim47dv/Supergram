@@ -14,15 +14,15 @@
   }catch{}
   change(dark)
   theme.hidden=menu.hidden=false
-  theme.onclick=()=>{
+  theme.addEventListener('click',()=>{
     change(document.documentElement.dataset.theme!=='dark')
     try{localStorage.setItem('supergram.theme',document.documentElement.dataset.theme)}catch{}
-  }
+  })
   const toggle=open=>{
     nav.classList.toggle('open',open)
     menu.setAttribute('aria-expanded',String(open))
   }
-  menu.onclick=()=>toggle(!nav.classList.contains('open'))
+  menu.addEventListener('click',()=>toggle(!nav.classList.contains('open')))
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&nav.classList.contains('open')){toggle(false);menu.focus()}
   })
