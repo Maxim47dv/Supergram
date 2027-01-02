@@ -6,6 +6,16 @@ vendor=base/'vendor/zastogram'
 for part in ['java','python']:
     shutil.copytree(vendor/'TMessagesProj/src/main'/part,root/'TMessagesProj/src/main'/part,dirs_exist_ok=True)
 java=root/'TMessagesProj/src/main/java'
+# Telegram 13.5 generates these TL types. Keep the vendored SDK unchanged.
+for name, old, new in [
+    ('PluginUtils.java', 'new TLRPC.TL_peerUser()', 'new org.telegram.tlgen.TLGen_Peer_peerUser()'),
+    ('PluginUpdatesInterceptor.java', 'TLRPC.Updates.class', 'org.telegram.tlgen.TLGen_Updates.class'),
+]:
+    path = java / 'org/telegram/plugins' / name
+    source = path.read_text()
+    assert source.count(old) == 1, f'Check SDK type in {name}'
+    path.write_text(source.replace(old, new))
+
 ui_item=java/'org/telegram/ui/Components/UItem.java'
 text=ui_item.read_text()
 needle='        public static void setup(UItemFactory factory) {'
