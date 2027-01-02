@@ -46,11 +46,11 @@ text=text.replace('» установлен', '» установлен. Вклю�
 ui.write_text(text)
 rootBuild=root/'build.gradle'; text=rootBuild.read_text()
 needle='dependencies {'; assert needle in text
-text=text.replace(needle,needle+"\n        classpath 'com.chaquo.python:gradle:16.1.0'",1)
+text=text.replace(needle,needle+"\n        classpath 'com.chaquo.python:gradle:17.2.0'",1)
 rootBuild.write_text(text)
-# Chaquopy 16 requires Android 7.0 (API 24) or later.
+# Chaquopy 17 requires Android 7.0 (API 24) or later.
 for module in root.glob('TMessagesProj*/build.gradle'):
-    module.write_text(module.read_text().replace('minSdkVersion 23', 'minSdkVersion 24'))
+    module.write_text(module.read_text().replace('minSdk 23', 'minSdk 24'))
 library=root/'TMessagesProj/build.gradle'
 with library.open('a') as f:
     f.write('''

@@ -7,9 +7,9 @@ import runpy
 import shutil
 import sys
 
-VERSION = "0.20"
-BASE_VERSION_CODE = 7291
-SUPERGRAM_VERSION_CODE = 7304
+VERSION = "0.21"
+BASE_VERSION_CODE = 7494
+SUPERGRAM_VERSION_CODE = 7495
 base = Path(__file__).resolve().parent
 
 root = Path(sys.argv[1]).resolve()
@@ -47,23 +47,13 @@ text = app.read_text().replace('applicationIdSuffix ".beta"', 'applicationIdSuff
 text = text.replace('versionName APP_VERSION_NAME', f'versionName APP_VERSION_NAME + "-Supergram-{VERSION}"')
 app.write_text(text)
 
-# Build for the user's ARM64 Android phone, retaining all application functionality.
-build = root / 'build.gradle'
-with build.open('a') as out:
-    out.write('''
-subprojects { p ->
-    afterEvaluate {
-        if (p.plugins.hasPlugin('com.android.application') || p.plugins.hasPlugin('com.android.library')) {
-            p.android.defaultConfig.ndk.abiFilters.clear()
-            p.android.defaultConfig.ndk.abiFilters.add('arm64-v8a')
-            p.android.productFlavors.all { f ->
-                f.ndk.abiFilters.clear()
-                f.ndk.abiFilters.add('arm64-v8a')
-            }
-        }
-    }
-}
-''')
+# Configure ABI filters before AGP 9 finalizes its DSL.
+for module in (root / 'TMessagesProj', root / 'TMessagesProj_App'):
+    gradle = module / 'build.gradle'
+    script = gradle.read_text()
+    script = re.sub(r'abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"', 'abiFilters "arm64-v8a"', script)
+    script = script.replace('defaultConfig {', 'defaultConfig {\n        ndk { abiFilters "arm64-v8a" }', 1)
+    gradle.write_text(script)
 
 # The bundled upstream Firebase configuration is a placeholder, not a push setup.
 # Match our package so resource generation succeeds; no upstream OAuth client is used.
@@ -98,7 +88,7 @@ cmake = root / 'TMessagesProj/jni/CMakeLists.txt'
 text = cmake.read_text().replace('set(CMAKE_CXX_STANDARD 17)', '''set_property(GLOBAL PROPERTY JOB_POOLS compile_pool=2 link_pool=1)
 set(CMAKE_JOB_POOL_COMPILE compile_pool)
 set(CMAKE_JOB_POOL_LINK link_pool)
-set(CMAKE_CXX_STANDARD 17)''')
+set(CMAKE_CXX_STANDARD 17)''', 1)
 cmake.write_text(text)
 
 java_root = root / 'TMessagesProj/src/main/java'
