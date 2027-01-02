@@ -30,7 +30,7 @@ text = insert(text, '    public void onResume() {\n        super.onResume();', '
 # The forum sidebar can change the active thread without rebuilding the header.
 text = insert(text, '    public void updateTitle(boolean animated) {', '''
         if (supergramIsland != null) supergramIsland.refresh();''')
-text = insert(text, '    public void onFragmentDestroy() {\n        super.onFragmentDestroy();', '''
+text = insert(text, '        super.onFragmentDestroy();', '''
         supergramIsland = null;''')
 text = insert(text, '''        if (replyingMessageObject != null && markAsDeletedMessages.contains(replyingMessageObject.getId())) {
             replyingMessageObject = null;
