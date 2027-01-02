@@ -21,8 +21,9 @@ patch("ui/Components/InstantCameraView2.java", [
     private boolean supergramLocal;'''),
     ('''plainRound = secretChat || !MessagesController.getInstance(currentAccount).config.roundVideoEffectsEnabled.get();''',
      '''plainRound = secretChat;
-        supergramLocal = !secretChat && (!UserConfig.getInstance(currentAccount).isPremium()
-                || !MessagesController.getInstance(currentAccount).config.roundVideoEffectsEnabled.get());'''),
+        supergramLocal = org.telegram.messenger.SupergramRoundFrame.useLocalEffects(secretChat,
+                UserConfig.getInstance(currentAccount).isPremium(),
+                MessagesController.getInstance(currentAccount).config.roundVideoEffectsEnabled.get());'''),
     ('''.setDisplayMetadataEnabled(!plainRound)''',
      '''.setDisplayMetadataEnabled(!plainRound && !supergramLocal)
                 .setSupergramLocalEffects(supergramLocal)'''),
@@ -40,8 +41,14 @@ patch("ui/Components/InstantCameraView2.java", [
      '''cornerX(pipCorner, pipDistance()), ty = cornerY(pipCorner, pipDistance());'''),
     ('''session.setDualPip(out, cx, cy, rad, 1f, swapK);''',
      '''// A normal video note is clipped at radius 0.5 on the recipient's device.
-        float scale = supergramLocal ? org.telegram.messenger.SupergramRoundFrame.fit(cx, cy, rad) : 1f;
-        session.setDualPip(out, .5f + (cx - .5f) * scale, .5f + (cy - .5f) * scale, rad, 1f, swapK);'''),
+        final float scale = supergramLocal ? org.telegram.messenger.SupergramRoundFrame.fit(cx, cy, rad) : 1f;
+        final float shownX = scale == 1f ? cx : .5f + (cx - .5f) * scale;
+        final float shownY = scale == 1f ? cy : .5f + (cy - .5f) * scale;
+        session.setDualPip(out, shownX, shownY, rad, 1f, swapK);'''),
+    ('''pipShownX = cx;
+        pipShownY = cy;''',
+     '''pipShownX = shownX;
+        pipShownY = shownY;'''),
 ])
 
 patch("utils/recorder/round/RoundVideoSession.java", [
