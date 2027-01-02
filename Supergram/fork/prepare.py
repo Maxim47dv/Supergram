@@ -92,6 +92,13 @@ set(CMAKE_CXX_STANDARD 17)''', 1)
 cmake.write_text(text)
 
 java_root = root / 'TMessagesProj/src/main/java'
+# The pinned interface overlay matches the older, equivalent getString spelling.
+login = java_root / 'org/telegram/ui/LoginActivity.java'
+title = 'titleView.setText(getString(activityMode == MODE_CHANGE_PHONE_NUMBER ? R.string.ChangePhoneNewNumber : R.string.YourNumber));'
+source = login.read_text()
+assert source.count(title) == 1, 'Check phone entry title'
+login.write_text(source.replace(title, 'titleView.setText(activityMode == MODE_CHANGE_PHONE_NUMBER ? getString(R.string.ChangePhoneNewNumber) : getString(R.string.YourNumber));'))
+
 shutil.copytree(base / 'src', java_root, dirs_exist_ok=True)
 tests = root / 'TMessagesProj/src/test/java/org/telegram/messenger'
 tests.mkdir(parents=True, exist_ok=True)

@@ -21,7 +21,6 @@ jobs:
           repository: TelegramMessenger/Telegram-Android
           ref: 6121048fa20114a8a44534ffad0758a5587be63d
           path: Telegram
-          submodules: recursive
           fetch-depth: 1
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -34,6 +33,9 @@ jobs:
         run: python3 Supergram/fork/prepare.py Telegram
       - name: Verify startup and connection branding
         run: python3 Supergram/fork/verify_branding.py Telegram
+      - name: Check out pinned native and Media3 libraries
+        working-directory: Telegram
+        run: git submodule update --init --recursive --depth 1 --jobs 4
       - name: Test Python plugin SDK
         run: |
           python -m pip install requests packaging debugpy

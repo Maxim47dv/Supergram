@@ -101,7 +101,7 @@ public final class SupergramSettingsActivity extends BaseFragment {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setLetterSpacing(-0.025f);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView version = label("0.20", 13, SupergramViews.muted(), true);
+        TextView version = label("0.21", 13, SupergramViews.muted(), true);
         version.setPadding(dp(10), dp(5), dp(10), dp(5));
         version.setBackground(tile(14, alpha(foreground(), 16)));
         header.addView(version);
